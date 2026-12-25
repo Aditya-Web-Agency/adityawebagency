@@ -6,6 +6,7 @@ import { useSiteData } from "../../context/SiteDataContext";
 export default function Footer() {
   const { settings } = useSiteData();
   const phoneClean = String(settings.phone || "+91 9476477956").replace(/\s+/g, "");
+  const contactEmail = String(settings.email || "contact@adityawebagency.in").trim();
   const waNum = String(settings.whatsapp || "919476477956").replace(/[^0-9]/g, "");
 
   return (
@@ -154,8 +155,8 @@ export default function Footer() {
                 <span className="w-8 h-8 rounded-full bg-amber-400/10 border border-amber-400/20 flex items-center justify-center shrink-0">
                   <Mail className="w-3.5 h-3.5 text-amber-400" />
                 </span>
-                <a href={`mailto:${settings.email}`} className="hover:text-white break-all">
-                  {settings.email}
+                <a href={`mailto:${contactEmail}`} className="hover:text-white break-all">
+                  {contactEmail}
                 </a>
               </li>
               <li className="flex items-start gap-3">

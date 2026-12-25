@@ -21,7 +21,7 @@ const settingsSchema = new mongoose.Schema(
     upiPayeeName: { type: String, default: "Aditya Web Agency" },
     phone: { type: String, default: "+91 9476477956" },
     whatsapp: { type: String, default: "919476477956" },
-    email: { type: String, default: "bhakataditya0@gmail.com" },
+    email: { type: String, default: "contact@adityawebagency.in" },
     address: {
       type: String,
       default: "Bhakat's Lodge, Khaprail Bazar, Habibpur, Phadi, Midnapore, West Bengal 721101",
@@ -84,7 +84,7 @@ export default createHybridModel("Settings", settingsSchema, () => ({
   upiPayeeName: "Aditya Web Agency",
   phone: "+91 9476477956",
   whatsapp: "919476477956",
-  email: "bhakataditya0@gmail.com",
+  email: "contact@adityawebagency.in",
   address:
     "Bhakat's Lodge, Khaprail Bazar, Habibpur, Phadi, Midnapore, West Bengal 721101",
   hours: "Open 24 Hours · Mon–Sun",

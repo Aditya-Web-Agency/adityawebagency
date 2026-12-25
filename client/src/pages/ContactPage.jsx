@@ -313,16 +313,19 @@ export default function ContactPage() {
     .join(", ");
 
   const phoneClean = String(settings.phone || "+91 9476477956").replace(/\s+/g, "");
+  const contactEmail = String(settings.email || "contact@adityawebagency.in").trim();
   const waNum = String(settings.whatsapp || "919476477956").replace(/[^0-9]/g, "");
-  const waMessage = encodeURIComponent(
-    `Hello Aditya Web Agency!\nName: ${form.name || "-"}\nBusiness: ${
-      form.businessName || "-"
-    }\nPhone: ${form.phone || "-"}\nCity: ${form.city || "-"}\nService: ${
-      form.serviceInterest
-    }\nPackage: ${form.packageInterest}${
-      addonSummaryText ? `\nModules: ${addonSummaryText}` : ""
-    }\nEstimated Budget: ${form.budget || "Discuss"}\nDetails: ${form.message || "-"}`
-  );
+  const plainBriefText = `Hello Aditya Web Agency!\nName: ${form.name || "-"}\nBusiness: ${
+    form.businessName || "-"
+  }\nPhone: ${form.phone || "-"}\nCity: ${form.city || "-"}\nService: ${
+    form.serviceInterest
+  }\nPackage: ${form.packageInterest}${
+    addonSummaryText ? `\nModules: ${addonSummaryText}` : ""
+  }\nEstimated Budget: ${form.budget || "Discuss"}\nDetails: ${form.message || "-"}`;
+  const waMessage = encodeURIComponent(plainBriefText);
+  const mailHref = `mailto:${contactEmail}?subject=${encodeURIComponent(
+    `Website Inquiry — ${form.businessName || form.name || form.packageInterest}`
+  )}&body=${encodeURIComponent(plainBriefText)}`;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -365,7 +368,7 @@ export default function ContactPage() {
       name: "Aditya Web Agency",
       url: "https://adityawebagency.in/",
       telephone: "+91-9476477956",
-      email: "bhakataditya0@gmail.com",
+      email: "contact@adityawebagency.in",
       address: {
         "@type": "PostalAddress",
         streetAddress: "Bhakat's Lodge, Khaprail Bazar, Habibpur, Phadi",
@@ -435,7 +438,7 @@ export default function ContactPage() {
               </a>
 
               <a
-                href={`mailto:${settings.email}`}
+                href={mailHref}
                 className="flex items-center gap-4 p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] hover:border-amber-400/50 transition-colors"
               >
                 <div className="w-11 h-11 rounded-full bg-sky-500/15 text-sky-400 flex items-center justify-center shrink-0">
@@ -443,7 +446,7 @@ export default function ContactPage() {
                 </div>
                 <div className="min-w-0">
                   <div className="font-mono text-[10px] uppercase text-zinc-400">Email</div>
-                  <div className="text-sm font-bold text-white break-all">{settings.email}</div>
+                  <div className="text-sm font-bold text-white break-all">{contactEmail}</div>
                 </div>
               </a>
 
@@ -479,6 +482,12 @@ export default function ContactPage() {
                     className="px-6 py-3 rounded-full bg-emerald-500 text-black font-bold text-sm"
                   >
                     Also Send on WhatsApp
+                  </a>
+                  <a
+                    href={mailHref}
+                    className="px-6 py-3 rounded-full bg-sky-500/15 border border-sky-400/40 text-sky-300 font-semibold text-sm hover:bg-sky-500/25"
+                  >
+                    Send via Email
                   </a>
                   <button
                     type="button"

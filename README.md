@@ -256,6 +256,6 @@ npm start
 | **Certified Awards Web Developer (Lead Dev)** | International Web Awards (IWA) | `IWA-AB-87421` | 18 May 2024 |
 
 **Aditya Web Agency** · Bhakat's Lodge, Khaprail Bazar, Habibpur, Phadi, Midnapore, West Bengal 721101  
-📞 **+91 9476477956** · 📧 **bhakataditya0@gmail.com** · 🌐 [LinkedIn](https://www.linkedin.com/in/aditya-bhakat-anshu/) · [GitHub](https://github.com/Bhakat-Aditya)
+📞 **+91 9476477956** · 📧 **contact@adityawebagency.in** · 🌐 [LinkedIn](https://www.linkedin.com/in/aditya-bhakat-anshu/) · [GitHub](https://github.com/Bhakat-Aditya)
 
 </div>
