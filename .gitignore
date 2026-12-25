@@ -3,9 +3,5 @@ dist/
 .env
 *.env
 server/.env
-server/data/*.json
-server/data/.dev_key
-server/uploads/*
-!server/uploads/.gitkeep
 *.log
 .DS_Store

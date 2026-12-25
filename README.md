@@ -46,7 +46,7 @@
 
 1. **A Crisp, Cinematic Multi-Page Public Website** — Pure GPU-composited animations (`transform` & `opacity` only), subtitle reels, interactive pricing calculator, verified credential cards with zoomable certificates, and instant WhatsApp/call pipelines.
 2. **A Full-Control Agency Command Center (`/admin`)** — Manage clients, delivery status, AES-256-GCM encrypted Google access vaults, customizable persistent tech stack tags, recurring ₹199/mo rental billing, automated partner commission payouts, Ultra-HD (`1120×1400`) UPI QR generation with direct WhatsApp chat launch, CSV ledger exports, and a full CMS for portfolio projects & pricing.
-3. **100% Cloud-Native Media & Data** — Connected to **MongoDB Atlas** (`mongoose` with automatic local JSON fallback when `MONGO_URI` is unset) and **Cloudinary CDN** (all uploads stream directly from memory via `multer.memoryStorage()` to Cloudinary — zero local disk images).
+3. **100% Cloud-Native Media & Data** — Backed directly by **MongoDB Atlas** (`mongoose`) and **Cloudinary CDN** (all uploads stream directly from memory via `multer.memoryStorage()` to Cloudinary — zero local database files or local disk images).
 
 <img src=".github/assets/tech-divider.svg" alt="divider" width="100%" />
 
@@ -108,7 +108,7 @@ flowchart LR
   subgraph Server["Node.js + Express 5 API ([folder]/[type].[name].js)"]
     Auth["JWT Auth + Rate Limiter\n(middleware.auth.js)"]
     Ctrl["Controllers & Services\n(AES-256-GCM Crypto + Multer Memory)"]
-    Hybrid["Hybrid DB Abstraction\n(config/db.js -> Mongoose or JSON Fallback)"]
+    Hybrid["Mongoose ODM Layer\n(config/db.js -> MongoDB Atlas)"]
   end
 
   subgraph Cloud["Cloud Infrastructure"]
@@ -145,14 +145,13 @@ agency transfer/
 │       ├── routes/               # AppRoutes.jsx
 │       └── services/             # Fetch wrapper, JWT storage & Cloudinary upload client
 └── server/                       # Node.js (ESM) + Express 5 + Mongoose backend
-    ├── config/db.js              # MongoDB Atlas connector + hybrid JSON model wrapper
+    ├── config/db.js              # MongoDB Atlas Mongoose connector
     ├── controllers/              # controller.*.js (analytics, auth, client, faq, inquiry, package, payment, project, public, service, settings, techStack, testimonial)
     ├── middleware/               # middleware.auth.js, middleware.error.js
     ├── models/                   # model.*.js (11 Mongoose schemas)
     ├── routes/                   # route.*.js (13 REST routers)
-    ├── utils/
+    ├── utils/                    # Essential backend utilities (all actively used)
     │   ├── crypto.js             # AES-256-GCM encryption for stored client access passwords
-    │   ├── jsonStore.js          # Atomic file-based MongoDB-compatible fallback store
     │   ├── seedData.js           # Idempotent initializer (projects, services, packages, FAQs, historical records)
     │   └── upload.js             # Pure multer.memoryStorage() -> Cloudinary upload_stream
     ├── seed.js                   # Standalone CLI database seeder
@@ -165,7 +164,7 @@ agency transfer/
 | Group | Method & Path | Access | Purpose |
 | :--- | :--- | :---: | :--- |
 | **Public** | `GET /api/public/bootstrap` | Public | Fetch settings, projects, packages, services, FAQs & reviews in 1 request |
-| **Public** | `GET /api/public/health` | Public | Health check & active database mode (`mongodb` / `local-json`) |
+| **Public** | `GET /api/public/health` | Public | Health check & active database mode (`mongodb`) |
 | **Public** | `POST /api/public/inquiries` | Public | Submit client project inquiry (rate-limited) |
 | **Auth** | `POST /api/auth/login` | Public | Authenticate admin & issue 7-day JWT token |
 | **Auth** | `GET /api/auth/me` · `POST /api/auth/change-password` | JWT | Verify token & rotate admin password |
@@ -206,7 +205,7 @@ agency transfer/
 
 ### Prerequisites
 - **Node.js** `v18+` (with `npm`)
-- **MongoDB Atlas** cluster URI *(optional in dev — falls back to local JSON in `server/data/` when blank)*
+- **MongoDB Atlas** cluster URI (`MONGO_URI` in `server/.env`)
 - **Cloudinary** account *(required for uploading new project images via Admin CMS)*
 
 ### 1. Install Dependencies

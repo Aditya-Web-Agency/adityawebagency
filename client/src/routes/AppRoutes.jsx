@@ -1,10 +1,8 @@
 import { Routes, Route, useLocation, Navigate } from "react-router-dom";
 import Navbar from "../components/common/Navbar";
 import Footer from "../components/common/Footer";
-import SmoothScroll from "../components/common/SmoothScroll";
 import ScrollToTop from "../components/common/ScrollToTop";
 import CinematicIntro from "../components/animations/CinematicIntro";
-import CustomCursor from "../components/animations/CustomCursor";
 import CinemaHud from "../components/animations/CinemaHud";
 
 import HomePage from "../pages/HomePage";
@@ -32,9 +30,8 @@ export default function AppRoutes() {
   const isAdmin = location.pathname.startsWith("/admin");
 
   return (
-    <SmoothScroll enabled={!isAdmin}>
+    <>
       <ScrollToTop />
-      <CustomCursor disabled={isAdmin} />
 
       {!isAdmin && (
         <>
@@ -77,6 +74,6 @@ export default function AppRoutes() {
       </main>
 
       {!isAdmin && <Footer />}
-    </SmoothScroll>
+    </>
   );
 }

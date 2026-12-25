@@ -1,10 +1,4 @@
 import crypto from "crypto";
-import fs from "fs";
-import path from "path";
-import { fileURLToPath } from "url";
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DEV_KEY_PATH = path.resolve(__dirname, "../data/.dev_key");
 
 function getEncryptionKey() {
   const envKey = process.env.ENCRYPTION_KEY?.trim();
@@ -14,17 +8,11 @@ function getEncryptionKey() {
   if (envKey && envKey.length >= 16) {
     return crypto.createHash("sha256").update(envKey).digest();
   }
-  // Auto-generate and persist a local development key so restarts preserve decryption
-  fs.mkdirSync(path.dirname(DEV_KEY_PATH), { recursive: true });
-  if (fs.existsSync(DEV_KEY_PATH)) {
-    const saved = fs.readFileSync(DEV_KEY_PATH, "utf8").trim();
-    if (/^[0-9a-fA-F]{64}$/.test(saved)) {
-      return Buffer.from(saved, "hex");
-    }
+  const jwtFallback = process.env.JWT_SECRET?.trim();
+  if (jwtFallback) {
+    return crypto.createHash("sha256").update(`vault:${jwtFallback}`).digest();
   }
-  const generated = crypto.randomBytes(32);
-  fs.writeFileSync(DEV_KEY_PATH, generated.toString("hex"), "utf8");
-  return generated;
+  throw new Error("ENCRYPTION_KEY (64 hex chars) must be set in server/.env.");
 }
 
 export function encryptSecret(plainText) {
