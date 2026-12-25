@@ -1,0 +1,362 @@
+import { useEffect, useState, useCallback } from "react";
+import { Link } from "react-router-dom";
+import {
+  IndianRupee,
+  TrendingUp,
+  Users,
+  CalendarClock,
+  Percent,
+  Inbox,
+  CheckCircle2,
+  AlertTriangle,
+  ArrowRight,
+  RefreshCw,
+} from "lucide-react";
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+  Legend,
+} from "recharts";
+import { apiRequest, formatINR } from "../../services/api";
+
+export default function AdminOverview() {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [collectingId, setCollectingId] = useState("");
+  const [toast, setToast] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await apiRequest("/analytics/overview");
+      setData(res);
+    } catch (err) {
+      setToast(err.message || "Failed to load overview");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const quickCollect = async (item) => {
+    setCollectingId(item._id);
+    try {
+      const res = await apiRequest(`/clients/${item._id}/collect-maintenance`, {
+        method: "POST",
+        body: JSON.stringify({ amount: item.monthlyFee, method: "UPI" }),
+      });
+      setToast(res.message);
+      await load();
+    } catch (err) {
+      setToast(err.message);
+    } finally {
+      setCollectingId("");
+      setTimeout(() => setToast(""), 4000);
+    }
+  };
+
+  if (loading && !data) {
+    return (
+      <div className="space-y-4">
+        <div className="h-10 w-64 bg-white/5 rounded-xl animate-pulse" />
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="h-28 bg-white/5 rounded-2xl animate-pulse" />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  const k = data?.kpis || {};
+  const trend = data?.monthlyTrend || [];
+  const dueQueue = data?.dueQueue || [];
+  const recentPayments = data?.recentPayments || [];
+
+  const cards = [
+    {
+      label: "Total Revenue Earned",
+      value: formatINR(k.totalRevenueCollected),
+      sub: `Projects ${formatINR(k.projectRevenue)} · Rental ${formatINR(k.maintenanceRevenue)}`,
+      icon: IndianRupee,
+      tone: "text-amber-400 bg-amber-500/10 border-amber-400/25",
+    },
+    {
+      label: "Net Agency Profit",
+      value: formatINR(k.netProfit),
+      sub: `After ${formatINR(k.totalCommissionPaidOut)} commissions paid`,
+      icon: TrendingUp,
+      tone: "text-emerald-400 bg-emerald-500/10 border-emerald-400/25",
+    },
+    {
+      label: "Expected Monthly Rental (MRR)",
+      value: `${formatINR(k.expectedMRR)}/mo`,
+      sub: `${k.activeMaintenanceClients || 0} active maintenance clients`,
+      icon: CalendarClock,
+      tone: "text-sky-400 bg-sky-500/10 border-sky-400/25",
+    },
+    {
+      label: "Pending Commissions",
+      value: formatINR(k.totalCommissionPending),
+      sub: `Total accrued: ${formatINR(k.totalCommissionAccrued)}`,
+      icon: Percent,
+      tone: "text-purple-400 bg-purple-500/10 border-purple-400/25",
+    },
+  ];
+
+  const TYPE_BADGE = {
+    project: "bg-amber-500/15 text-amber-300",
+    maintenance: "bg-emerald-500/15 text-emerald-300",
+    addon: "bg-sky-500/15 text-sky-300",
+    commission_payout: "bg-purple-500/15 text-purple-300",
+    refund: "bg-red-500/15 text-red-300",
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-white">Business Overview</h1>
+          <p className="text-sm text-zinc-400 mt-1">
+            Live revenue, monthly rentals, pending balances & partner commissions.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={load}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/[0.05] hover:bg-white/10 border border-white/10 text-xs font-semibold text-white"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+          Refresh
+        </button>
+      </div>
+
+      {toast && (
+        <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-400/30 text-emerald-300 text-sm flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          {toast}
+        </div>
+      )}
+
+      {/* Primary KPI Grid */}
+      <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        {cards.map((c) => {
+          const Icon = c.icon;
+          return (
+            <div
+              key={c.label}
+              className="rounded-2xl bg-[#101015] border border-white/[0.08] p-5 flex flex-col justify-between"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-xs font-medium text-zinc-400">{c.label}</span>
+                <div className={`w-9 h-9 rounded-xl border flex items-center justify-center ${c.tone}`}>
+                  <Icon className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="font-display text-2xl sm:text-3xl font-bold text-white mt-3">
+                {c.value}
+              </div>
+              <div className="text-xs text-zinc-400 mt-1">{c.sub}</div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Quick secondary row */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <Link
+          to="/admin/clients"
+          className="rounded-2xl bg-[#101015] border border-white/[0.07] p-4 hover:border-amber-400/40 transition-colors"
+        >
+          <div className="flex items-center gap-2 text-xs text-zinc-400">
+            <Users className="w-3.5 h-3.5 text-amber-400" /> Total Clients
+          </div>
+          <div className="text-xl font-bold text-white mt-1.5">{k.totalClients || 0}</div>
+          <div className="text-[11px] text-zinc-500">{k.deliveredClients || 0} delivered</div>
+        </Link>
+
+        <div className="rounded-2xl bg-[#101015] border border-white/[0.07] p-4">
+          <div className="text-xs text-zinc-400">Pending Project Dues</div>
+          <div className="text-xl font-bold text-orange-400 mt-1.5">
+            {formatINR(k.totalProjectPending)}
+          </div>
+          <div className="text-[11px] text-zinc-500">
+            Booked total: {formatINR(k.totalProjectBooked)}
+          </div>
+        </div>
+
+        <Link
+          to="/admin/inquiries"
+          className="rounded-2xl bg-[#101015] border border-white/[0.07] p-4 hover:border-amber-400/40 transition-colors"
+        >
+          <div className="flex items-center gap-2 text-xs text-zinc-400">
+            <Inbox className="w-3.5 h-3.5 text-sky-400" /> New Inquiries
+          </div>
+          <div className="text-xl font-bold text-white mt-1.5">
+            {k.newInquiriesCount || 0}
+          </div>
+          <div className="text-[11px] text-zinc-500">{k.totalInquiries || 0} total leads</div>
+        </Link>
+
+        <Link
+          to="/admin/projects"
+          className="rounded-2xl bg-[#101015] border border-white/[0.07] p-4 hover:border-amber-400/40 transition-colors"
+        >
+          <div className="text-xs text-zinc-400">Portfolio Live</div>
+          <div className="text-xl font-bold text-white mt-1.5">{k.projectsCount || 0}</div>
+          <div className="text-[11px] text-zinc-500">{k.packagesCount || 0} active packages</div>
+        </Link>
+      </div>
+
+      {/* Chart + Due Maintenance Queue */}
+      <div className="grid xl:grid-cols-12 gap-6">
+        <div className="xl:col-span-7 rounded-2xl bg-[#101015] border border-white/[0.08] p-5 sm:p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-bold text-white">6-Month Cashflow Breakdown</h2>
+            <span className="text-xs font-mono text-zinc-500">INR</span>
+          </div>
+          <div className="h-72 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={trend}>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+                <XAxis dataKey="month" stroke="#a1a1aa" fontSize={12} />
+                <YAxis stroke="#a1a1aa" fontSize={12} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "#111116",
+                    border: "1px solid rgba(255,255,255,0.12)",
+                    borderRadius: "12px",
+                    color: "#fff",
+                  }}
+                />
+                <Legend wrapperStyle={{ fontSize: "12px" }} />
+                <Bar dataKey="projects" name="Projects" fill="#f59e0b" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="maintenance" name="Monthly Rentals" fill="#10b981" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="commissions" name="Commissions Paid" fill="#a855f7" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="xl:col-span-5 rounded-2xl bg-[#101015] border border-white/[0.08] p-5 sm:p-6 flex flex-col">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-bold text-white flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-400" />
+              Monthly Rental Due Queue
+            </h2>
+            <Link to="/admin/maintenance" className="text-xs text-amber-400 hover:underline flex items-center gap-1">
+              View All <ArrowRight className="w-3 h-3" />
+            </Link>
+          </div>
+
+          {dueQueue.length === 0 ? (
+            <div className="flex-1 flex flex-col items-center justify-center text-center py-10 text-zinc-400 text-sm">
+              <CheckCircle2 className="w-8 h-8 text-emerald-400 mb-2" />
+              All monthly rentals are up to date!
+            </div>
+          ) : (
+            <div className="space-y-3 overflow-y-auto max-h-72 pr-1">
+              {dueQueue.map((item) => (
+                <div
+                  key={item._id}
+                  className="p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.07] flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <div className="font-semibold text-sm text-white truncate">
+                      {item.businessName}
+                    </div>
+                    <div className="text-xs text-zinc-400 flex items-center gap-2 mt-0.5">
+                      <span
+                        className={`px-1.5 py-0.5 rounded font-mono text-[10px] uppercase ${
+                          item.state === "overdue"
+                            ? "bg-red-500/20 text-red-300"
+                            : "bg-amber-500/20 text-amber-300"
+                        }`}
+                      >
+                        {item.state === "overdue"
+                          ? `Overdue ${Math.abs(item.daysUntilDue)}d`
+                          : item.daysUntilDue === 0
+                          ? "Due Today"
+                          : `Due in ${item.daysUntilDue}d`}
+                      </span>
+                      <span className="truncate">{item.nextDueDate}</span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={collectingId === item._id}
+                    onClick={() => quickCollect(item)}
+                    className="px-3 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold shrink-0 disabled:opacity-60"
+                  >
+                    {collectingId === item._id ? "..." : `Collect ${formatINR(item.monthlyFee)}`}
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Recent Ledger Transactions */}
+      <div className="rounded-2xl bg-[#101015] border border-white/[0.08] p-5 sm:p-6">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg font-bold text-white">Recent Transactions</h2>
+          <Link to="/admin/payments" className="text-xs text-amber-400 hover:underline">
+            Full Ledger →
+          </Link>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm min-w-[600px]">
+            <thead className="text-xs font-mono uppercase text-zinc-500 border-b border-white/[0.07]">
+              <tr>
+                <th className="py-2.5 pr-4">Date</th>
+                <th className="py-2.5 pr-4">Client / Business</th>
+                <th className="py-2.5 pr-4">Type</th>
+                <th className="py-2.5 pr-4">Method</th>
+                <th className="py-2.5 text-right">Amount</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/[0.05]">
+              {recentPayments.map((p) => (
+                <tr key={p._id} className="hover:bg-white/[0.02]">
+                  <td className="py-3 pr-4 font-mono text-xs text-zinc-400">{p.date}</td>
+                  <td className="py-3 pr-4 font-medium text-white">
+                    {p.businessName || p.clientName || "—"}
+                  </td>
+                  <td className="py-3 pr-4">
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[11px] font-mono uppercase ${
+                        TYPE_BADGE[p.type] || "bg-white/10 text-zinc-300"
+                      }`}
+                    >
+                      {String(p.type).replace("_", " ")}
+                    </span>
+                  </td>
+                  <td className="py-3 pr-4 text-zinc-400 text-xs">{p.method}</td>
+                  <td
+                    className={`py-3 text-right font-mono font-bold ${
+                      p.type === "commission_payout" || p.type === "refund"
+                        ? "text-purple-300"
+                        : "text-emerald-400"
+                    }`}
+                  >
+                    {p.type === "commission_payout" || p.type === "refund" ? "−" : "+"}
+                    {formatINR(p.amount)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
