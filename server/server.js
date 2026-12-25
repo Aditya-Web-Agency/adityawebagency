@@ -35,10 +35,16 @@ app.use(
   })
 );
 
-const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:5173")
-  .split(",")
-  .map((s) => s.trim())
-  .filter(Boolean);
+const allowedOrigins = Array.from(
+  new Set([
+    "https://adityawebagency.in",
+    "https://www.adityawebagency.in",
+    ...(process.env.CLIENT_URL || "http://localhost:5173")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean),
+  ])
+);
 
 app.use(
   cors({
@@ -92,7 +98,10 @@ app.use("/api/analytics", analyticsRoutes);
 const clientDist = path.resolve(__dirname, "../client/dist");
 if (fs.existsSync(clientDist)) {
   app.use(express.static(clientDist));
-  app.get(/^(?!\/api).*/, (_req, res) => {
+  app.get(/^(?!\/api).*/, (req, res) => {
+    if (req.path.startsWith("/admin")) {
+      res.setHeader("X-Robots-Tag", "noindex, nofollow");
+    }
     res.sendFile(path.join(clientDist, "index.html"));
   });
 }

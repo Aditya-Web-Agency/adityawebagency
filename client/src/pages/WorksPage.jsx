@@ -33,12 +33,42 @@ export default function WorksPage() {
     });
   }, [projects, category, query]);
 
+  const portfolioSchema = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: "Aditya Web Agency — Client Portfolio & Live Websites",
+    url: "https://adityawebagency.in/works",
+    description:
+      "Live production websites built across cafes, healthcare labs, sports turfs, salons, gyms, and creative studios by Aditya Web Agency.",
+    mainEntity: {
+      "@type": "ItemList",
+      itemListElement: (projects || []).map((p, idx) => ({
+        "@type": "ListItem",
+        position: idx + 1,
+        item: {
+          "@type": "CreativeWork",
+          name: p.title,
+          description: p.shortPitch,
+          url: p.liveLink || "https://adityawebagency.in/works",
+          image: p.imagePath || undefined,
+          creator: {
+            "@type": "Organization",
+            name: "Aditya Web Agency",
+            url: "https://adityawebagency.in/",
+          },
+        },
+      })),
+    },
+  };
+
   return (
     <PageTransition>
       <SeoHead
-        title="Works Archive — Live Client Websites | Aditya Web Agency"
-        description="Explore all live websites, booking hubs, diagnostic portals, cafe showcases & luxury portfolios built by Aditya Web Agency."
+        title="Portfolio & Live Works — 14+ Real Client Websites | Aditya Web Agency"
+        description="Explore live client websites built by Aditya Web Agency: Powerplay Turf Booking, Medipath Laboratory, Time For Woodfire, Eccopulps, Salon 88, Biswajit Gym & more."
         path="/works"
+        keywords="Aditya Web Agency portfolio, Midnapore web design projects, turf booking website India, diagnostic lab website West Bengal, cafe website portfolio, adityawebagency.in works"
+        schemas={portfolioSchema}
       />
 
       <CinemaMasthead

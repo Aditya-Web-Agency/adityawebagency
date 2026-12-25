@@ -1,0 +1,16 @@
+{
+  "name": "Aditya Web Agency",
+  "short_name": "AWA",
+  "description": "Fast, cinematic websites starting ₹6,500 with ₹199/mo fixed maintenance, Local SEO & Google Business Profile growth across West Bengal & India.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#070709",
+  "theme_color": "#f59e0b",
+  "icons": [
+    {
+      "src": "https://res.cloudinary.com/fcdcgffw/image/upload/v1798215197/aditya-web-agency/brand/awa-logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

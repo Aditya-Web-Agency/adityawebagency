@@ -27,6 +27,7 @@
 </p>
 
 <p>
+  <a href="https://adityawebagency.in"><strong>🌐 Live Site: adityawebagency.in</strong></a> •
   <a href="#-transparent-modular-pricing">Pricing Calculator</a> •
   <a href="#-public-multi-page-platform">Public Website</a> •
   <a href="#-private-admin-command-center">Admin Cockpit</a> •

@@ -171,7 +171,13 @@ export default function Footer() {
         </div>
 
         <div className="pt-6 border-t border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-3.5 sm:gap-4 text-xs text-zinc-500 text-center sm:text-left">
-          <p>© {new Date().getFullYear()} {settings.agencyName}. Crafted in Midnapore, West Bengal.</p>
+          <p>
+            © {new Date().getFullYear()} {settings.agencyName} (
+            <a href="https://adityawebagency.in" className="text-zinc-400 hover:text-amber-300 transition-colors">
+              adityawebagency.in
+            </a>
+            ). Serving Midnapore, Kolkata, West Bengal &amp; India.
+          </p>
           <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-5">
             <Link to="/terms" className="hover:text-zinc-300 transition-colors">Terms</Link>
             <Link to="/privacy" className="hover:text-zinc-300 transition-colors">Privacy</Link>

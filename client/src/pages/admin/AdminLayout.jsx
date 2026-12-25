@@ -117,7 +117,7 @@ export default function AdminLayout() {
 
   return (
     <div className="min-h-screen bg-[#070709] text-[#F5F3EE] flex">
-      <SeoHead title="Admin Panel | Aditya Web Agency" path="/admin" />
+      <SeoHead title="Admin Panel | Aditya Web Agency" path="/admin" noindex />
 
       {/* Desktop sidebar */}
       <aside className="hidden lg:block w-64 shrink-0 bg-[#0b0b0f] border-r border-white/[0.08] sticky top-0 h-screen">

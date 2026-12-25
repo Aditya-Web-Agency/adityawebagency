@@ -1,6 +1,7 @@
 User-agent: *
 Allow: /
-Disallow: /src/
+Disallow: /admin
+Disallow: /admin/
+Disallow: /api/
 
-# Sitemap location
-Sitemap: https://www.aditya-web-agency.online/sitemap.xml
+Sitemap: https://adityawebagency.in/sitemap.xml

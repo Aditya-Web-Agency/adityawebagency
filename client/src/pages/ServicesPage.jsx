@@ -46,12 +46,38 @@ const TECH_STACK = [
 export default function ServicesPage() {
   const { services, settings } = useSiteData();
 
+  const serviceListSchema = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: "Aditya Web Agency Services",
+    url: "https://adityawebagency.in/services",
+    itemListElement: (services || []).map((svc, idx) => ({
+      "@type": "ListItem",
+      position: idx + 1,
+      item: {
+        "@type": "Service",
+        name: svc.title,
+        description: svc.description,
+        serviceType: svc.billingType || svc.title,
+        areaServed: "India",
+        provider: {
+          "@type": "ProfessionalService",
+          name: "Aditya Web Agency",
+          url: "https://adityawebagency.in/",
+        },
+        url: `https://adityawebagency.in/services#${svc.slug}`,
+      },
+    })),
+  };
+
   return (
     <PageTransition>
       <SeoHead
-        title="Services — Web Development, ₹199/mo Care, SEO & GBP | Aditya Web Agency"
-        description="Custom websites from ₹6,500, ₹199/mo full maintenance, Local SEO, Google Business Profile management, admin dashboards & e-commerce."
+        title="Services — Web Development ₹6,500, Server +₹5,000, ₹199/mo Care & SEO | Aditya Web Agency"
+        description="Custom React websites from ₹6,500, ₹199/mo fixed maintenance, booking & gym/tuition servers (+₹5,000), payment gateway (+₹3,000), On-Site SEO (₹1,500 once), Google Profile (₹500/mo) & Instagram (22 posts + 2 reels at ₹1,000/mo)."
         path="/services"
+        keywords="web development Midnapore, custom website ₹6500, ₹199 monthly website maintenance, restaurant booking website, gym membership website, local SEO setup West Bengal, Google Business Profile management Midnapore, Instagram marketing India, adityawebagency.in"
+        schemas={serviceListSchema}
       />
 
       <CinemaMasthead

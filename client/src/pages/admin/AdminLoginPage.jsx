@@ -29,7 +29,7 @@ export default function AdminLoginPage() {
 
   return (
     <div className="min-h-screen bg-[#070709] flex items-center justify-center p-4">
-      <SeoHead title="Admin Sign In | Aditya Web Agency" path="/admin/login" />
+      <SeoHead title="Admin Sign In | Aditya Web Agency" path="/admin/login" noindex />
       <div className="w-full max-w-md rounded-3xl bg-[#101015] border border-white/10 p-8 shadow-2xl">
         <div className="flex flex-col items-center text-center mb-8">
           <div className="w-14 h-14 rounded-full bg-amber-500/15 border border-amber-400/40 flex items-center justify-center text-amber-400 mb-4">

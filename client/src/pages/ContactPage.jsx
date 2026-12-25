@@ -78,12 +78,36 @@ export default function ContactPage() {
     }
   };
 
+  const contactSchema = {
+    "@context": "https://schema.org",
+    "@type": "ContactPage",
+    name: "Contact Aditya Web Agency",
+    url: "https://adityawebagency.in/contact",
+    mainEntity: {
+      "@type": "ProfessionalService",
+      name: "Aditya Web Agency",
+      url: "https://adityawebagency.in/",
+      telephone: "+91-9476477956",
+      email: "bhakataditya0@gmail.com",
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: "Bhakat's Lodge, Khaprail Bazar, Habibpur, Phadi",
+        addressLocality: "Midnapore",
+        addressRegion: "West Bengal",
+        postalCode: "721101",
+        addressCountry: "IN",
+      },
+    },
+  };
+
   return (
     <PageTransition>
       <SeoHead
-        title="Contact — Book Your Website | Aditya Web Agency"
-        description="Start your website from ₹6,500 + ₹199/mo maintenance. Send an inquiry or chat on WhatsApp instantly."
+        title="Contact & Book Website — Midnapore, West Bengal & India | Aditya Web Agency"
+        description="Book a hand-coded website starting ₹6,500 + ₹199/mo fixed care from Aditya Web Agency (adityawebagency.in). Call or WhatsApp +91 9476477956 in Midnapore, West Bengal & Pan-India."
         path="/contact"
+        keywords="contact Aditya Web Agency, hire website developer Midnapore, WhatsApp web designer West Bengal, adityawebagency.in contact"
+        schemas={contactSchema}
       />
 
       <CinemaMasthead

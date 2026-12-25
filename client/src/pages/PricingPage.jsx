@@ -133,12 +133,30 @@ export default function PricingPage() {
     ...pickedMonthly.map((m) => m.label),
   ].join(" + ");
 
+  const faqSchema =
+    faqs && faqs.length > 0
+      ? {
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: faqs.map((f) => ({
+            "@type": "Question",
+            name: f.question,
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: f.answer,
+            },
+          })),
+        }
+      : null;
+
   return (
     <PageTransition>
       <SeoHead
-        title="Pricing — ₹6,500 Frontend + Modular Add-Ons + ₹199/mo Fixed | Aditya Web Agency"
-        description="Crystal-clear pricing: Frontend ₹6,500, Server +₹5,000 once, Payment Gateway +₹3,000 once, On-Site SEO ₹1,500 once, Fixed Maintenance ₹199/mo, Google Profile ₹500/mo, Instagram ₹1,000/mo (22 images + 2 reels)."
+        title="Website Pricing & Exact Calculator — ₹6,500 + ₹199/mo Fixed | Aditya Web Agency"
+        description="Calculate exact website cost: Frontend ₹6,500 once, Server +₹5,000 once, Payment Gateway +₹3,000 once, On-Site SEO ₹1,500 once (not monthly), Fixed Maintenance ₹199/mo, Google Profile ₹500/mo, Instagram ₹1,000/mo."
         path="/pricing"
+        keywords="website cost India ₹6500, website pricing West Bengal, affordable website developer Midnapore, ₹199 website maintenance, booking website price India, SEO setup cost, adityawebagency.in pricing"
+        schemas={faqSchema ? [faqSchema] : []}
       />
 
       <CinemaMasthead

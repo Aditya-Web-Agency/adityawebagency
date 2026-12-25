@@ -128,12 +128,60 @@ export default function AboutPage() {
     }
   };
 
+  const aboutSchema = {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    name: "Aditya Bhakat",
+    jobTitle: "Founder & Lead Full Stack Web Developer",
+    url: "https://adityawebagency.in/about",
+    image:
+      "https://res.cloudinary.com/fcdcgffw/image/upload/v1798215193/aditya-web-agency/about/aditya-bhakat-dp.jpg",
+    worksFor: {
+      "@type": "ProfessionalService",
+      name: "Aditya Web Agency",
+      url: "https://adityawebagency.in/",
+    },
+    homeLocation: {
+      "@type": "Place",
+      name: "Midnapore, West Bengal, India",
+    },
+    hasCredential: [
+      {
+        "@type": "EducationalOccupationalCredential",
+        name: "Full Stack Web Development Certification",
+        credentialCategory: "Professional Certification",
+        recognizedBy: {
+          "@type": "Organization",
+          name: "iHUB DivyaSampark, IIT Roorkee & Intellipaat",
+        },
+        identifier: "IPTIH26060244",
+      },
+      {
+        "@type": "EducationalOccupationalCredential",
+        name: "Certified Awards Web Developer — Lead Developer",
+        credentialCategory: "Industry Certification",
+        recognizedBy: {
+          "@type": "Organization",
+          name: "International Web Awards (IWA)",
+        },
+        identifier: "IWA-AB-87421",
+      },
+    ],
+    sameAs: [
+      "https://www.linkedin.com/in/aditya-bhakat-anshu/",
+      "https://github.com/Bhakat-Aditya",
+    ],
+  };
+
   return (
     <PageTransition>
       <SeoHead
-        title="About Aditya Bhakat — IIT Roorkee Certified Developer | Aditya Web Agency"
-        description="Meet Aditya Bhakat, founder & lead full-stack developer of Aditya Web Agency in Midnapore. Certified by IIT Roorkee (iHUB DivyaSampark) and International Web Awards (IWA)."
+        title="About Aditya Bhakat — IIT Roorkee & IWA Certified Web Developer | Aditya Web Agency"
+        description="Meet Aditya Bhakat, Founder of Aditya Web Agency (adityawebagency.in) in Midnapore, West Bengal. Certified by IIT Roorkee (iHUB DivyaSampark, IPTIH26060244) & International Web Awards (IWA-AB-87421)."
         path="/about"
+        keywords="Aditya Bhakat, Aditya Web Agency founder, IIT Roorkee certified web developer Midnapore, full stack developer West Bengal, adityawebagency.in"
+        image="https://res.cloudinary.com/fcdcgffw/image/upload/v1798215193/aditya-web-agency/about/aditya-bhakat-dp.jpg"
+        schemas={aboutSchema}
       />
 
       <CinemaMasthead

@@ -1,0 +1,27 @@
+# Aditya Web Agency (https://adityawebagency.in)
+
+> Hand-coded, cinematic, fast-loading full-stack websites, booking & management systems, Local SEO, and Google Business Profile management by Aditya Bhakat — serving Midnapore, Kolkata, West Bengal, and clients across India.
+
+## Transparent Pricing Model
+- Frontend Website Build: ₹6,500 one-time (hand-coded React showcase, responsive UI, animations, gallery/menu, WhatsApp/Call CTAs)
+- Fixed Website Maintenance: ₹199/month (uptime checks, edits via WhatsApp, bug fixes, renewal tracking)
+- Server, Booking & Management System Add-On: +₹5,000 one-time (Node.js + MongoDB backend + Admin Panel for restaurant table booking, turf booking, gym membership cards, or tuition student/fee management)
+- Payment Gateway Integration Add-On: +₹3,000 one-time (Razorpay / PhonePe / UPI checkout)
+- On-Site SEO Setup: ₹1,500 one-time (NOT monthly; meta tags, JSON-LD schema, sitemap.xml, Search Console indexing)
+- Google Business Profile Management: ₹500/month optional
+- Instagram & Social Media Handling: ₹1,000/month optional (22 branded image posts + 2 edited reels per month)
+
+## Key Pages
+- Home: https://adityawebagency.in/
+- Services & Capabilities: https://adityawebagency.in/services
+- Live Works Portfolio: https://adityawebagency.in/works
+- Pricing & Exact Investment Calculator: https://adityawebagency.in/pricing
+- About Founder & Certifications: https://adityawebagency.in/about
+- Contact & Project Booking: https://adityawebagency.in/contact
+
+## Founder & Credentials
+- Founder: Aditya Bhakat — Full Stack Web Developer (MERN Stack)
+- IIT Roorkee (iHUB DivyaSampark × Intellipaat) Full Stack Certified (ID: IPTIH26060244)
+- International Web Awards (IWA) Certified Awards Web Developer — Lead Developer (No: IWA-AB-87421)
+- Location: Bhakat's Lodge, Khaprail Bazar, Habibpur, Phadi, Midnapore, West Bengal 721101, India
+- Phone / WhatsApp: +91 9476477956 | Email: bhakataditya0@gmail.com
