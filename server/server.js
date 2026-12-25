@@ -8,6 +8,7 @@ import fs from "fs";
 import { fileURLToPath } from "url";
 
 import { connectDB, getDbMode } from "./config/db.js";
+import { getHealth } from "./controllers/controller.public.js";
 import { seedInitialData } from "./utils/seedData.js";
 import { notFoundHandler, errorHandler } from "./middleware/middleware.error.js";
 
@@ -39,6 +40,7 @@ const allowedOrigins = Array.from(
   new Set([
     "https://adityawebagency.in",
     "https://www.adityawebagency.in",
+    "https://adityawebagency.onrender.com",
     ...(process.env.CLIENT_URL || "http://localhost:5173")
       .split(",")
       .map((s) => s.trim())
@@ -49,7 +51,12 @@ const allowedOrigins = Array.from(
 app.use(
   cors({
     origin(origin, callback) {
-      if (!origin || allowedOrigins.includes("*") || allowedOrigins.includes(origin)) {
+      if (
+        !origin ||
+        allowedOrigins.includes("*") ||
+        allowedOrigins.includes(origin) ||
+        /^https:\/\/adityawebagency(-[a-z0-9-]+)?\.vercel\.app$/i.test(origin)
+      ) {
         return callback(null, true);
       }
       if (process.env.NODE_ENV !== "production" && /^http:\/\/localhost:\d+$/.test(origin)) {
@@ -75,6 +82,11 @@ const inquiryLimiter = rateLimit({
   max: 25,
   message: { error: "Too many inquiries submitted. Please try again shortly." },
 });
+
+// Health check aliases for Render & uptime cron jobs (before static/404 handlers)
+app.get("/health", getHealth);
+app.get("/healthz", getHealth);
+app.get("/api/health", getHealth);
 
 // API Routes
 app.use("/api/public", publicRoutes);
@@ -103,6 +115,15 @@ if (fs.existsSync(clientDist)) {
       res.setHeader("X-Robots-Tag", "noindex, nofollow");
     }
     res.sendFile(path.join(clientDist, "index.html"));
+  });
+} else {
+  app.get("/", (_req, res) => {
+    res.json({
+      status: "ok",
+      service: "Aditya Web Agency API",
+      website: "https://adityawebagency.in",
+      health: "/api/public/health",
+    });
   });
 }
 
