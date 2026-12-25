@@ -1,11 +1,108 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Phone, Mail, MapPin, Clock, Send, CheckCircle2, MessageSquare } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  Phone,
+  Mail,
+  MapPin,
+  Clock,
+  Send,
+  CheckCircle2,
+  MessageSquare,
+  ChevronDown,
+  Check,
+  Sparkles,
+  Server,
+  CreditCard,
+  Search,
+  Instagram,
+  Briefcase,
+  Globe,
+} from "lucide-react";
 import SeoHead from "../components/common/SeoHead";
 import PageTransition from "../components/animations/PageTransition";
 import CinemaMasthead from "../components/animations/CinemaMasthead";
 import { useSiteData } from "../context/SiteDataContext";
-import { apiRequest } from "../services/api";
+import { apiRequest, formatINR } from "../services/api";
+
+const BUSINESS_TYPES = [
+  {
+    id: "showcase",
+    label: "Cafe / Shop / Salon",
+    hint: "Best fit: Frontend ₹6,500",
+    packageMatch: "Frontend Website",
+    serviceMatch: "Frontend Website Build",
+    addons: [],
+  },
+  {
+    id: "management",
+    label: "Gym / Tuition / Clinic",
+    hint: "Best fit: Frontend + Server ₹11,500",
+    packageMatch: "Frontend + Server System",
+    serviceMatch: "Server, Booking & Management Systems",
+    addons: ["server"],
+  },
+  {
+    id: "booking_pay",
+    label: "Turf / Restaurant / Store",
+    hint: "Best fit: Server + Gateway ₹14,500",
+    packageMatch: "Server + Payment Gateway",
+    serviceMatch: "Payment Gateway Integration",
+    addons: ["server", "gateway"],
+  },
+  {
+    id: "growth_suite",
+    label: "Complete Suite + SEO",
+    hint: "All-in-One ₹16,000 once",
+    packageMatch: "Complete Suite + On-Site SEO",
+    serviceMatch: "On-Site SEO Setup",
+    addons: ["server", "gateway", "seo"],
+  },
+  {
+    id: "marketing_only",
+    label: "Maps SEO / Instagram",
+    hint: "Site + ₹500–₹1,500/mo growth",
+    packageMatch: "Frontend Website",
+    serviceMatch: "Google Business Profile Management",
+    addons: ["gbp", "instagram"],
+  },
+  {
+    id: "custom",
+    label: "Other / Custom",
+    hint: "Tell us your idea",
+    packageMatch: "Custom Requirement",
+    serviceMatch: "Frontend Website Build",
+    addons: [],
+  },
+];
+
+const EXTRA_MODULES = [
+  { id: "server", label: "Booking / Server / Admin", tag: "+₹5,000", price: 5000, kind: "once", icon: Server },
+  { id: "gateway", label: "Payment Gateway / UPI", tag: "+₹3,000", price: 3000, kind: "once", icon: CreditCard },
+  { id: "seo", label: "On-Site SEO (One-Time)", tag: "+₹1,500", price: 1500, kind: "once", icon: Search },
+  { id: "gbp", label: "Google Maps Profile", tag: "+₹500/mo", price: 500, kind: "monthly", icon: MapPin },
+  { id: "instagram", label: "Instagram (22 Posts + 2 Reels)", tag: "+₹1,000/mo", price: 1000, kind: "monthly", icon: Instagram },
+];
+
+const PACKAGE_ADDON_MAP = {
+  "Frontend Website": [],
+  "Frontend + Server System": ["server"],
+  "Server + Payment Gateway": ["server", "gateway"],
+  "Complete Suite + On-Site SEO": ["server", "gateway", "seo"],
+};
+
+const QUICK_CITIES = ["Midnapore", "Kharagpur", "Kolkata", "Howrah", "Pan-India"];
+
+function detectAddonsFromParam(text = "") {
+  const lower = String(text).toLowerCase();
+  const found = [];
+  if (lower.includes("server")) found.push("server");
+  if (lower.includes("gateway") || lower.includes("payment")) found.push("gateway");
+  if (lower.includes("seo")) found.push("seo");
+  if (lower.includes("google") || lower.includes("gbp") || lower.includes("profile")) found.push("gbp");
+  if (lower.includes("instagram") || lower.includes("social")) found.push("instagram");
+  return found;
+}
 
 function LiveISTClock() {
   const [time, setTime] = useState("");
@@ -36,25 +133,195 @@ export default function ContactPage() {
   const { settings, packages, services } = useSiteData();
   const [params] = useSearchParams();
 
+  const baseFrontend = Number(settings.startingPrice || 6500);
+  const fixedMaint = Number(settings.defaultMonthlyMaintenance || 199);
+
+  const packageOptions = useMemo(() => {
+    const live = (packages || []).map((p) => ({
+      name: p.name,
+      tierLabel: p.tierLabel || "Package",
+      price: Number(p.startingPrice || baseFrontend),
+      maint: Number(p.monthlyMaintenance || fixedMaint),
+      delivery: p.deliveryEstimate || "7–14 Days",
+      idealFor: p.idealFor || p.description || "",
+      popular: Boolean(p.popular),
+    }));
+    live.push({
+      name: "Custom Requirement",
+      tierLabel: "Flexible Scope",
+      price: null,
+      maint: fixedMaint,
+      delivery: "Custom Timeline",
+      idealFor: "Need something unique? Pick your features or describe below.",
+      popular: false,
+    });
+    return live;
+  }, [packages, baseFrontend, fixedMaint]);
+
+  const serviceOptions = useMemo(
+    () =>
+      services?.length > 0
+        ? services.map((s) => ({ title: s.title, price: s.startingPrice || "" }))
+        : [
+            { title: "Frontend Website Build", price: "₹6,500 once" },
+            { title: "Server, Booking & Management Systems", price: "+ ₹5,000 once" },
+            { title: "Payment Gateway Integration", price: "+ ₹3,000 once" },
+            { title: "On-Site SEO Setup", price: "₹1,500 once" },
+            { title: "Google Business Profile Management", price: "₹500 / month" },
+            { title: "Instagram & Social Media Handling", price: "₹1,000 / month" },
+          ],
+    [services]
+  );
+
+  const paramPackage = params.get("package") || "";
+  const paramService = params.get("service") || "";
+  const paramBudget = params.get("budget") || "";
+
+  const initialMatchPkg =
+    packageOptions.find((p) => p.name.toLowerCase() === paramPackage.toLowerCase())?.name ||
+    (paramPackage ? "Custom Requirement" : "Frontend Website");
+
+  const initialAddons =
+    PACKAGE_ADDON_MAP[initialMatchPkg] ||
+    detectAddonsFromParam(`${paramPackage} ${paramService}`);
+
+  const formatEstimate = (addons, pkgName) => {
+    if (pkgName === "Custom Requirement" && addons.length === 0) return "";
+    const once =
+      baseFrontend +
+      EXTRA_MODULES.filter((m) => m.kind === "once" && addons.includes(m.id)).reduce(
+        (s, m) => s + m.price,
+        0
+      );
+    const mo =
+      fixedMaint +
+      EXTRA_MODULES.filter((m) => m.kind === "monthly" && addons.includes(m.id)).reduce(
+        (s, m) => s + m.price,
+        0
+      );
+    return `${formatINR(once)} once + ${formatINR(mo)}/mo`;
+  };
+
+  const [selectedBiz, setSelectedBiz] = useState("");
+  const [selectedAddons, setSelectedAddons] = useState(initialAddons);
+  const [budgetEdited, setBudgetEdited] = useState(Boolean(paramBudget));
+  const [pkgMenuOpen, setPkgMenuOpen] = useState(false);
+  const [svcMenuOpen, setSvcMenuOpen] = useState(false);
+
+  const pkgRef = useRef(null);
+  const svcRef = useRef(null);
+
   const [form, setForm] = useState({
     name: "",
     businessName: "",
     phone: "",
     email: "",
     city: "Midnapore",
-    serviceInterest: params.get("service") || "Custom Website Development",
-    packageInterest: params.get("package") || "Starter Launch",
-    budget: params.get("budget") || "",
-    message: "",
+    serviceInterest:
+      serviceOptions.find((s) => s.title.toLowerCase() === paramService.toLowerCase())?.title ||
+      serviceOptions[0]?.title ||
+      "Frontend Website Build",
+    packageInterest: initialMatchPkg,
+    budget: paramBudget || formatEstimate(initialAddons, initialMatchPkg),
+    message:
+      paramPackage && initialMatchPkg === "Custom Requirement"
+        ? `Interested in: ${paramPackage}`
+        : "",
   });
+
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    const onOutside = (e) => {
+      if (pkgRef.current && !pkgRef.current.contains(e.target)) setPkgMenuOpen(false);
+      if (svcRef.current && !svcRef.current.contains(e.target)) setSvcMenuOpen(false);
+    };
+    const onEsc = (e) => {
+      if (e.key === "Escape") {
+        setPkgMenuOpen(false);
+        setSvcMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onOutside);
+    window.addEventListener("keydown", onEsc);
+    return () => {
+      document.removeEventListener("mousedown", onOutside);
+      window.removeEventListener("keydown", onEsc);
+    };
+  }, []);
+
+  const applyBusinessPreset = (preset) => {
+    setSelectedBiz(preset.id);
+    setSelectedAddons(preset.addons);
+    setBudgetEdited(false);
+    setForm((f) => ({
+      ...f,
+      packageInterest: preset.packageMatch,
+      serviceInterest: preset.serviceMatch,
+      budget: formatEstimate(preset.addons, preset.packageMatch),
+    }));
+  };
+
+  const selectPackage = (pkg) => {
+    const buildFromPkg = PACKAGE_ADDON_MAP[pkg.name];
+    const monthlyKept = selectedAddons.filter((id) => id === "gbp" || id === "instagram");
+    const nextAddons = buildFromPkg ? [...new Set([...buildFromPkg, ...monthlyKept])] : selectedAddons;
+    setSelectedAddons(nextAddons);
+    setPkgMenuOpen(false);
+    setBudgetEdited(false);
+    setForm((f) => ({
+      ...f,
+      packageInterest: pkg.name,
+      budget: formatEstimate(nextAddons, pkg.name),
+    }));
+  };
+
+  const toggleAddon = (id) => {
+    const next = selectedAddons.includes(id)
+      ? selectedAddons.filter((x) => x !== id)
+      : [...selectedAddons, id];
+    setSelectedAddons(next);
+
+    // Smartly resolve matching package name from selected build modules
+    const hasS = next.includes("server");
+    const hasG = next.includes("gateway");
+    const hasSeo = next.includes("seo");
+    let matchedPkg = form.packageInterest;
+    if (hasS && hasG && hasSeo) matchedPkg = "Complete Suite + On-Site SEO";
+    else if (hasS && hasG && !hasSeo) matchedPkg = "Server + Payment Gateway";
+    else if (hasS && !hasG && !hasSeo) matchedPkg = "Frontend + Server System";
+    else if (!hasS && !hasG && !hasSeo) matchedPkg = "Frontend Website";
+    else matchedPkg = "Custom Requirement";
+
+    setForm((f) => ({
+      ...f,
+      packageInterest: matchedPkg,
+      ...(budgetEdited ? {} : { budget: formatEstimate(next, matchedPkg) }),
+    }));
+  };
+
+  const activePackageObj =
+    packageOptions.find((p) => p.name === form.packageInterest) || packageOptions[0];
+
+  const activeServiceObj =
+    serviceOptions.find((s) => s.title === form.serviceInterest) || serviceOptions[0];
+
+  const addonSummaryText = EXTRA_MODULES.filter((m) => selectedAddons.includes(m.id))
+    .map((m) => m.label)
+    .join(", ");
+
   const phoneClean = String(settings.phone || "+91 9476477956").replace(/\s+/g, "");
   const waNum = String(settings.whatsapp || "919476477956").replace(/[^0-9]/g, "");
   const waMessage = encodeURIComponent(
-    `Hello Aditya Web Agency!\nName: ${form.name || "-"}\nBusiness: ${form.businessName || "-"}\nPhone: ${form.phone || "-"}\nService: ${form.serviceInterest}\nPackage: ${form.packageInterest}\nBudget: ${form.budget || "Discuss"}\nDetails: ${form.message || "-"}`
+    `Hello Aditya Web Agency!\nName: ${form.name || "-"}\nBusiness: ${
+      form.businessName || "-"
+    }\nPhone: ${form.phone || "-"}\nCity: ${form.city || "-"}\nService: ${
+      form.serviceInterest
+    }\nPackage: ${form.packageInterest}${
+      addonSummaryText ? `\nModules: ${addonSummaryText}` : ""
+    }\nEstimated Budget: ${form.budget || "Discuss"}\nDetails: ${form.message || "-"}`
   );
 
   const handleSubmit = async (e) => {
@@ -66,9 +333,19 @@ export default function ContactPage() {
     }
     setSubmitting(true);
     try {
+      const enrichedMessage = [
+        addonSummaryText ? `Selected features: ${addonSummaryText}` : "",
+        form.message.trim(),
+      ]
+        .filter(Boolean)
+        .join("\n");
+
       await apiRequest("/public/inquiries", {
         method: "POST",
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          ...form,
+          message: enrichedMessage,
+        }),
       });
       setSubmitted(true);
     } catch (err) {
@@ -114,7 +391,7 @@ export default function ContactPage() {
         reel="REEL 06 // BOOKING DESK"
         title="Let’s Shoot Your"
         accentWord="Next Project."
-        subtitle="Send your brief straight to our agency dashboard — or tap WhatsApp for an instant human reply."
+        subtitle="Pick your business goal in seconds or choose a custom plan — send directly to our agency desk or chat instantly on WhatsApp."
         ringText="OPEN 24/7 · FAST REPLY · CALL NOW · "
       />
 
@@ -182,75 +459,407 @@ export default function ContactPage() {
             </div>
           </div>
 
-          <div className="lg:col-span-7 rounded-3xl bg-[#0f0f15] border border-white/10 p-7 sm:p-10">
-              {submitted ? (
-                <div className="py-12 text-center space-y-5">
-                  <div className="w-16 h-16 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-400 flex items-center justify-center mx-auto">
-                    <CheckCircle2 className="w-8 h-8" />
+          <div className="lg:col-span-7 rounded-3xl bg-[#0f0f15] border border-white/10 p-6 sm:p-9">
+            {submitted ? (
+              <div className="py-12 text-center space-y-5">
+                <div className="w-16 h-16 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-400 flex items-center justify-center mx-auto">
+                  <CheckCircle2 className="w-8 h-8" />
+                </div>
+                <h2 className="font-display text-3xl font-bold text-white">Inquiry Logged!</h2>
+                <p className="text-zinc-300 max-w-md mx-auto">
+                  Thanks <strong>{form.name}</strong> — your brief for{" "}
+                  <span className="text-amber-300">{form.packageInterest}</span> is inside our studio
+                  dashboard. We’ll reach out shortly.
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-3">
+                  <a
+                    href={`https://wa.me/${waNum}?text=${waMessage}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="px-6 py-3 rounded-full bg-emerald-500 text-black font-bold text-sm"
+                  >
+                    Also Send on WhatsApp
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => setSubmitted(false)}
+                    className="px-6 py-3 rounded-full border border-white/15 text-white text-sm font-semibold"
+                  >
+                    Send Another
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit} className="space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="font-mono text-xs uppercase tracking-[0.24em] text-amber-400">
+                    // Smart Project Brief
                   </div>
-                  <h2 className="font-display text-3xl font-bold text-white">Inquiry Logged!</h2>
-                  <p className="text-zinc-300 max-w-md mx-auto">
-                    Thanks <strong>{form.name}</strong> — your project request is inside our studio dashboard. We’ll reach out shortly.
-                  </p>
-                  <div className="flex flex-wrap items-center justify-center gap-3">
-                    <a
-                      href={`https://wa.me/${waNum}?text=${waMessage}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="px-6 py-3 rounded-full bg-emerald-500 text-black font-bold text-sm"
-                    >
-                      Also Send on WhatsApp
-                    </a>
-                    <button
-                      type="button"
-                      onClick={() => setSubmitted(false)}
-                      className="px-6 py-3 rounded-full border border-white/15 text-white text-sm font-semibold"
-                    >
-                      Send Another
-                    </button>
+                  {form.budget && (
+                    <span className="px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-400/30 font-mono text-[11px] font-semibold text-emerald-300">
+                      Est: {form.budget}
+                    </span>
+                  )}
+                </div>
+
+                {error && (
+                  <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-sm">
+                    {error}
+                  </div>
+                )}
+
+                {/* STEP 1: 1-Tap Business Type Preset */}
+                <div>
+                  <label className="flex items-center gap-1.5 text-xs font-semibold text-zinc-300 mb-2.5">
+                    <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                    1. Quick Pick: What type of project do you need?
+                  </label>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    {BUSINESS_TYPES.map((biz) => {
+                      const active = selectedBiz === biz.id;
+                      return (
+                        <button
+                          key={biz.id}
+                          type="button"
+                          onClick={() => applyBusinessPreset(biz)}
+                          className={`text-left p-2.5 rounded-xl border transition-all ${
+                            active
+                              ? "bg-amber-400/15 border-amber-400 text-white"
+                              : "bg-black/50 border-white/10 hover:border-white/25 text-zinc-300"
+                          }`}
+                        >
+                          <div className="text-xs font-bold leading-snug">{biz.label}</div>
+                          <div
+                            className={`font-mono text-[10px] mt-0.5 ${
+                              active ? "text-amber-300" : "text-zinc-500"
+                            }`}
+                          >
+                            {biz.hint}
+                          </div>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
-              ) : (
-                <form onSubmit={handleSubmit} className="space-y-5">
-                  <div className="font-mono text-xs uppercase tracking-[0.24em] text-amber-400">
-                    // Project Brief
-                  </div>
-                  {error && (
-                    <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-sm">
-                      {error}
-                    </div>
-                  )}
-                  <div className="grid sm:grid-cols-2 gap-4">
-                    <input required placeholder="Your Name *" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="px-4 py-3.5 rounded-xl bg-black/70 border border-white/10 focus:border-amber-400 outline-none text-sm text-white" />
-                    <input placeholder="Business Name" value={form.businessName} onChange={(e) => setForm({ ...form, businessName: e.target.value })} className="px-4 py-3.5 rounded-xl bg-black/70 border border-white/10 focus:border-amber-400 outline-none text-sm text-white" />
-                    <input placeholder="Phone / WhatsApp *" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="px-4 py-3.5 rounded-xl bg-black/70 border border-white/10 focus:border-amber-400 outline-none text-sm text-white" />
-                    <input type="email" placeholder="Email Address" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="px-4 py-3.5 rounded-xl bg-black/70 border border-white/10 focus:border-amber-400 outline-none text-sm text-white" />
-                    <select value={form.serviceInterest} onChange={(e) => setForm({ ...form, serviceInterest: e.target.value })} className="px-4 py-3.5 rounded-xl bg-black/70 border border-white/10 focus:border-amber-400 outline-none text-sm text-white">
-                      {(services.length > 0 ? services.map((s) => s.title) : ["Custom Website Development", "Website Management & Maintenance", "Local & Technical SEO", "Google Business Profile Management"]).map((title) => (
-                        <option key={title} value={title}>{title}</option>
-                      ))}
-                    </select>
-                    <select value={form.packageInterest} onChange={(e) => setForm({ ...form, packageInterest: e.target.value })} className="px-4 py-3.5 rounded-xl bg-black/70 border border-white/10 focus:border-amber-400 outline-none text-sm text-white">
-                      {(packages.length > 0 ? packages.map((p) => p.name) : ["Starter Launch", "Growth Multi-Page", "Cinema Animated Pro"]).map((name) => (
-                        <option key={name} value={name}>{name}</option>
-                      ))}
-                      <option value="Custom Requirement">Custom Requirement</option>
-                    </select>
-                    <input placeholder="City" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} className="px-4 py-3.5 rounded-xl bg-black/70 border border-white/10 focus:border-amber-400 outline-none text-sm text-white" />
-                    <input placeholder="Estimated Budget (e.g. ₹6,500 + ₹199/mo)" value={form.budget} onChange={(e) => setForm({ ...form, budget: e.target.value })} className="px-4 py-3.5 rounded-xl bg-black/70 border border-white/10 focus:border-amber-400 outline-none text-sm text-white" />
-                  </div>
-                  <textarea rows={4} placeholder="Describe your website, features, SEO or Google Profile goal..." value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} className="w-full px-4 py-3.5 rounded-xl bg-black/70 border border-white/10 focus:border-amber-400 outline-none text-sm text-white resize-none" />
-                  <div className="flex flex-wrap gap-3">
-                    <button type="submit" disabled={submitting} className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-8 py-4 rounded-full bg-amber-400 hover:bg-amber-300 disabled:opacity-60 text-black font-bold text-sm transition-colors">
-                      <Send className="w-4 h-4" />
-                      {submitting ? "Sending..." : "Submit Brief"}
+
+                {/* STEP 2: Intelligent Rich Dropdowns (Package + Primary Service) */}
+                <div className="grid sm:grid-cols-2 gap-4">
+                  {/* Intelligent Package Dropdown */}
+                  <div className="relative" ref={pkgRef}>
+                    <label className="block text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-1.5">
+                      Recommended Package
+                    </label>
+                    <button
+                      type="button"
+                      aria-expanded={pkgMenuOpen}
+                      onClick={() => {
+                        setPkgMenuOpen((o) => !o);
+                        setSvcMenuOpen(false);
+                      }}
+                      className={`w-full px-3.5 py-3 rounded-xl bg-black/75 border text-left flex items-center justify-between gap-2 transition-colors ${
+                        pkgMenuOpen
+                          ? "border-amber-400"
+                          : "border-white/10 hover:border-white/25"
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <Briefcase className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                          <span className="text-sm font-semibold text-white truncate">
+                            {activePackageObj?.name}
+                          </span>
+                        </div>
+                        <div className="text-[11px] font-mono text-zinc-400 mt-0.5 truncate">
+                          {activePackageObj?.price
+                            ? `${formatINR(activePackageObj.price)} once + ₹${activePackageObj.maint}/mo · ${activePackageObj.delivery}`
+                            : "Custom modular scope"}
+                        </div>
+                      </div>
+                      <ChevronDown
+                        className={`w-4 h-4 text-zinc-400 shrink-0 transition-transform duration-200 ${
+                          pkgMenuOpen ? "rotate-180 text-amber-400" : ""
+                        }`}
+                      />
                     </button>
-                    <a href={`https://wa.me/${waNum}?text=${waMessage}`} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 px-6 py-4 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 font-semibold text-sm hover:bg-emerald-500/25">
-                      Send on WhatsApp
-                    </a>
+
+                    <AnimatePresence>
+                      {pkgMenuOpen && (
+                        <motion.div
+                          initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, y: -6, scale: 0.98 }}
+                          transition={{ duration: 0.16 }}
+                          className="absolute left-0 right-0 mt-2 z-30 rounded-2xl bg-[#13131c] border border-white/15 shadow-2xl p-1.5 space-y-1 max-h-80 overflow-y-auto"
+                        >
+                          {packageOptions.map((pkg) => {
+                            const picked = pkg.name === form.packageInterest;
+                            return (
+                              <button
+                                key={pkg.name}
+                                type="button"
+                                onClick={() => selectPackage(pkg)}
+                                className={`w-full text-left p-2.5 rounded-xl transition-colors flex items-start justify-between gap-2 ${
+                                  picked
+                                    ? "bg-amber-400/15 border border-amber-400/40"
+                                    : "hover:bg-white/[0.06] border border-transparent"
+                                }`}
+                              >
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span className="text-xs font-bold text-white">
+                                      {pkg.name}
+                                    </span>
+                                    {pkg.popular && (
+                                      <span className="px-1.5 py-0.5 rounded bg-amber-400 text-black font-mono text-[9px] font-bold uppercase">
+                                        Popular
+                                      </span>
+                                    )}
+                                  </div>
+                                  {pkg.idealFor && (
+                                    <div className="text-[11px] text-zinc-400 mt-0.5 line-clamp-1">
+                                      {pkg.idealFor}
+                                    </div>
+                                  )}
+                                  <div className="font-mono text-[10px] text-emerald-400 mt-0.5">
+                                    {pkg.price
+                                      ? `${formatINR(pkg.price)} + ₹${pkg.maint}/mo · ${pkg.delivery}`
+                                      : pkg.delivery}
+                                  </div>
+                                </div>
+                                {picked && <Check className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />}
+                              </button>
+                            );
+                          })}
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
-                </form>
-              )}
+
+                  {/* Intelligent Primary Focus Dropdown */}
+                  <div className="relative" ref={svcRef}>
+                    <label className="block text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-1.5">
+                      Primary Focus
+                    </label>
+                    <button
+                      type="button"
+                      aria-expanded={svcMenuOpen}
+                      onClick={() => {
+                        setSvcMenuOpen((o) => !o);
+                        setPkgMenuOpen(false);
+                      }}
+                      className={`w-full px-3.5 py-3 rounded-xl bg-black/75 border text-left flex items-center justify-between gap-2 transition-colors ${
+                        svcMenuOpen
+                          ? "border-amber-400"
+                          : "border-white/10 hover:border-white/25"
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <Globe className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                          <span className="text-sm font-semibold text-white truncate">
+                            {activeServiceObj?.title}
+                          </span>
+                        </div>
+                        <div className="text-[11px] font-mono text-zinc-400 mt-0.5 truncate">
+                          {activeServiceObj?.price || "Custom scope"}
+                        </div>
+                      </div>
+                      <ChevronDown
+                        className={`w-4 h-4 text-zinc-400 shrink-0 transition-transform duration-200 ${
+                          svcMenuOpen ? "rotate-180 text-amber-400" : ""
+                        }`}
+                      />
+                    </button>
+
+                    <AnimatePresence>
+                      {svcMenuOpen && (
+                        <motion.div
+                          initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, y: -6, scale: 0.98 }}
+                          transition={{ duration: 0.16 }}
+                          className="absolute left-0 right-0 mt-2 z-30 rounded-2xl bg-[#13131c] border border-white/15 shadow-2xl p-1.5 space-y-1 max-h-72 overflow-y-auto"
+                        >
+                          {serviceOptions.map((svc) => {
+                            const picked = svc.title === form.serviceInterest;
+                            return (
+                              <button
+                                key={svc.title}
+                                type="button"
+                                onClick={() => {
+                                  setForm((f) => ({ ...f, serviceInterest: svc.title }));
+                                  setSvcMenuOpen(false);
+                                }}
+                                className={`w-full text-left p-2.5 rounded-xl transition-colors flex items-center justify-between gap-2 ${
+                                  picked
+                                    ? "bg-amber-400/15 border border-amber-400/40"
+                                    : "hover:bg-white/[0.06] border border-transparent"
+                                }`}
+                              >
+                                <div className="min-w-0">
+                                  <div className="text-xs font-bold text-white truncate">
+                                    {svc.title}
+                                  </div>
+                                  {svc.price && (
+                                    <div className="font-mono text-[10px] text-amber-300 mt-0.5">
+                                      {svc.price}
+                                    </div>
+                                  )}
+                                </div>
+                                {picked && <Check className="w-4 h-4 text-amber-400 shrink-0" />}
+                              </button>
+                            );
+                          })}
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                </div>
+
+                {/* STEP 3: Optional Add-On Feature Pills */}
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
+                      Add / Remove Features (Auto-Updates Quote)
+                    </span>
+                    <span className="text-[11px] font-mono text-zinc-500">
+                      Base ₹{baseFrontend.toLocaleString("en-IN")} + ₹{fixedMaint}/mo
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {EXTRA_MODULES.map((mod) => {
+                      const Icon = mod.icon;
+                      const active = selectedAddons.includes(mod.id);
+                      return (
+                        <button
+                          key={mod.id}
+                          type="button"
+                          onClick={() => toggleAddon(mod.id)}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-all ${
+                            active
+                              ? "bg-emerald-500/15 border-emerald-400/60 text-emerald-200"
+                              : "bg-black/50 border-white/10 text-zinc-400 hover:border-white/25 hover:text-zinc-200"
+                          }`}
+                        >
+                          <Icon className="w-3.5 h-3.5" />
+                          <span>{mod.label}</span>
+                          <span className="font-mono text-[10px] opacity-80">{mod.tag}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* STEP 4: Contact Fields */}
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <input
+                    required
+                    placeholder="Your Name *"
+                    value={form.name}
+                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                    className="px-4 py-3 rounded-xl bg-black/70 border border-white/10 focus:border-amber-400 outline-none text-sm text-white"
+                  />
+                  <input
+                    placeholder="Business / Shop Name"
+                    value={form.businessName}
+                    onChange={(e) => setForm({ ...form, businessName: e.target.value })}
+                    className="px-4 py-3 rounded-xl bg-black/70 border border-white/10 focus:border-amber-400 outline-none text-sm text-white"
+                  />
+                  <input
+                    placeholder="Phone / WhatsApp *"
+                    value={form.phone}
+                    onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                    className="px-4 py-3 rounded-xl bg-black/70 border border-white/10 focus:border-amber-400 outline-none text-sm text-white"
+                  />
+                  <input
+                    type="email"
+                    placeholder="Email Address"
+                    value={form.email}
+                    onChange={(e) => setForm({ ...form, email: e.target.value })}
+                    className="px-4 py-3 rounded-xl bg-black/70 border border-white/10 focus:border-amber-400 outline-none text-sm text-white"
+                  />
+
+                  <div>
+                    <input
+                      placeholder="City"
+                      value={form.city}
+                      onChange={(e) => setForm({ ...form, city: e.target.value })}
+                      className="w-full px-4 py-3 rounded-xl bg-black/70 border border-white/10 focus:border-amber-400 outline-none text-sm text-white"
+                    />
+                    <div className="flex flex-wrap gap-1.5 mt-2">
+                      {QUICK_CITIES.map((c) => (
+                        <button
+                          key={c}
+                          type="button"
+                          onClick={() => setForm((f) => ({ ...f, city: c }))}
+                          className={`px-2 py-0.5 rounded-md font-mono text-[10px] border transition-colors ${
+                            form.city.toLowerCase() === c.toLowerCase()
+                              ? "bg-amber-400/20 border-amber-400/50 text-amber-300"
+                              : "bg-white/[0.03] border-white/10 text-zinc-400 hover:text-white"
+                          }`}
+                        >
+                          {c}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <input
+                      placeholder="Estimated Budget (auto or custom)"
+                      value={form.budget}
+                      onChange={(e) => {
+                        setBudgetEdited(true);
+                        setForm({ ...form, budget: e.target.value });
+                      }}
+                      className="w-full px-4 py-3 rounded-xl bg-black/70 border border-white/10 focus:border-amber-400 outline-none text-sm text-white"
+                    />
+                    {budgetEdited && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBudgetEdited(false);
+                          setForm((f) => ({
+                            ...f,
+                            budget: formatEstimate(selectedAddons, form.packageInterest),
+                          }));
+                        }}
+                        className="mt-1.5 font-mono text-[10px] text-amber-400 hover:underline"
+                      >
+                        Reset to auto-calculated estimate
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <textarea
+                  rows={3}
+                  placeholder="Anything extra? Tell us about your business, menu/booking needs, or existing website link..."
+                  value={form.message}
+                  onChange={(e) => setForm({ ...form, message: e.target.value })}
+                  className="w-full px-4 py-3 rounded-xl bg-black/70 border border-white/10 focus:border-amber-400 outline-none text-sm text-white resize-none"
+                />
+
+                <div className="flex flex-wrap gap-3">
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-8 py-4 rounded-full bg-amber-400 hover:bg-amber-300 disabled:opacity-60 text-black font-bold text-sm transition-colors"
+                  >
+                    <Send className="w-4 h-4" />
+                    {submitting ? "Sending..." : "Submit Brief"}
+                  </button>
+                  <a
+                    href={`https://wa.me/${waNum}?text=${waMessage}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center justify-center gap-2 px-6 py-4 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 font-semibold text-sm hover:bg-emerald-500/25"
+                  >
+                    Send on WhatsApp
+                  </a>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       </section>
