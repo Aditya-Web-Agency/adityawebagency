@@ -5,13 +5,13 @@ import {
   updateFaq,
   deleteFaq,
 } from "../controllers/controller.faq.js";
-import { requireAuth } from "../middleware/middleware.auth.js";
+import { requireDeveloper } from "../middleware/middleware.auth.js";
 
 const router = express.Router();
 
 router.get("/", listFaqs);
-router.post("/", requireAuth, createFaq);
-router.put("/:id", requireAuth, updateFaq);
-router.delete("/:id", requireAuth, deleteFaq);
+router.post("/", requireDeveloper, createFaq);
+router.put("/:id", requireDeveloper, updateFaq);
+router.delete("/:id", requireDeveloper, deleteFaq);
 
 export default router;

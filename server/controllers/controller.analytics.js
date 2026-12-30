@@ -3,6 +3,8 @@ import Payment from "../models/model.payment.js";
 import Project from "../models/model.project.js";
 import Inquiry from "../models/model.inquiry.js";
 import Package from "../models/model.package.js";
+import SalesLead from "../models/model.salesLead.js";
+import User from "../models/model.user.js";
 
 function pad(n) {
   return String(n).padStart(2, "0");
@@ -18,13 +20,16 @@ function getMonthLabel(monthKey) {
 
 export async function getOverviewAnalytics(_req, res, next) {
   try {
-    const [clients, payments, projectsCount, inquiries, packagesCount] = await Promise.all([
-      Client.find().lean(),
-      Payment.find().sort({ date: -1, createdAt: -1 }).lean(),
-      Project.countDocuments(),
-      Inquiry.find().lean(),
-      Package.countDocuments({ active: true }),
-    ]);
+    const [clients, payments, projectsCount, inquiries, packagesCount, salesLeads, salesUsers] =
+      await Promise.all([
+        Client.find().lean(),
+        Payment.find().sort({ date: -1, createdAt: -1 }).lean(),
+        Project.countDocuments(),
+        Inquiry.find().lean(),
+        Package.countDocuments({ active: true }),
+        SalesLead.find().lean(),
+        User.find({ role: "sales" }).select("-passwordHash").lean(),
+      ]);
 
     const today = new Date().toISOString().slice(0, 10);
     const currentMonth = today.slice(0, 7);
@@ -156,6 +161,51 @@ export async function getOverviewAnalytics(_req, res, next) {
       return acc;
     }, {});
 
+    const handoffQueue = clients
+      .filter((c) => c.handoffStatus === "Pending Acceptance" && c.salesUserId)
+      .map((c) => ({
+        _id: String(c._id),
+        clientName: c.clientName,
+        businessName: c.businessName,
+        phone: c.phone,
+        city: c.city,
+        projectTitle: c.projectTitle,
+        packageName: c.packageName,
+        projectAmount: Number(c.projectAmount || 0),
+        projectPaid: Number(c.projectPaid || 0),
+        monthlyFee: Number(c.monthlyFee || 0),
+        gbpIncluded: Boolean(c.gbpIncluded),
+        salesUserName: c.salesUserName || c.commissionPartner || "Sales Partner",
+        commissionRate: Number(c.commissionRate || 15),
+        commissionAmount: Number(c.commissionAmount || 0),
+        requirementsSummary: c.requirementsSummary || c.notes || "",
+        targetDeadline: c.targetDeadline || "",
+        assetsStatus: c.assetsStatus || "",
+        createdAt: c.createdAt,
+      }));
+
+    const salesLeaderboard = salesUsers.map((u) => {
+      const uid = String(u._id);
+      const uLeads = salesLeads.filter((l) => l.salesUserId === uid);
+      const uDeals = clients.filter((c) => c.salesUserId === uid);
+      const earned = uDeals.reduce((s, c) => s + Number(c.commissionAmount || 0), 0);
+      const paid = uDeals.reduce((s, c) => s + Number(c.commissionPaid || 0), 0);
+      return {
+        _id: uid,
+        name: u.name,
+        email: u.email,
+        phone: u.phone || "",
+        active: u.active !== false,
+        commissionRate: Number(u.commissionRate ?? 15),
+        leadsCount: uLeads.length,
+        passedDeals: uDeals.length,
+        bookedRevenue: uDeals.reduce((s, c) => s + Number(c.projectAmount || 0), 0),
+        commissionEarned: earned,
+        commissionPaid: paid,
+        commissionPending: Math.max(0, earned - paid),
+      };
+    });
+
     res.json({
       kpis: {
         totalRevenueCollected,
@@ -174,12 +224,18 @@ export async function getOverviewAnalytics(_req, res, next) {
         netProfit,
         totalClients: clients.length,
         deliveredClients: clients.filter((c) => c.projectStatus === "Delivered").length,
+        inProgressClients: clients.filter((c) => c.projectStatus === "In Progress").length,
         projectsCount,
         packagesCount,
         newInquiriesCount,
         totalInquiries: inquiries.length,
+        activeSalesTeamCount: salesUsers.filter((u) => u.active !== false).length,
+        totalSalesLeadsCount: salesLeads.length,
+        pendingHandoffsCount: handoffQueue.length,
       },
       dueQueue,
+      handoffQueue,
+      salesLeaderboard,
       monthlyTrend,
       statusCounts,
       recentPayments: payments.slice(0, 8),

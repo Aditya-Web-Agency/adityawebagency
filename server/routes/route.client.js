@@ -9,11 +9,11 @@ import {
   collectMaintenance,
   payCommission,
 } from "../controllers/controller.client.js";
-import { requireAuth } from "../middleware/middleware.auth.js";
+import { requireDeveloper } from "../middleware/middleware.auth.js";
 
 const router = express.Router();
 
-router.use(requireAuth);
+router.use(requireDeveloper);
 router.get("/", listClients);
 router.get("/:id", getClient);
 router.post("/", createClient);

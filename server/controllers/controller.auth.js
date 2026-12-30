@@ -1,7 +1,20 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import User from "../models/model.user.js";
-import { getJwtSecret } from "../middleware/middleware.auth.js";
+import { getJwtSecret, isDeveloperRole } from "../middleware/middleware.auth.js";
+
+function sanitizeUser(user) {
+  return {
+    id: String(user._id),
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    isDeveloper: isDeveloperRole(user.role),
+    phone: user.phone || "",
+    commissionRate: Number(user.commissionRate ?? 15),
+    active: user.active !== false,
+  };
+}
 
 export async function login(req, res, next) {
   try {
@@ -17,6 +30,12 @@ export async function login(req, res, next) {
       return res.status(401).json({ error: "Invalid email or password." });
     }
 
+    if (user.active === false) {
+      return res.status(403).json({
+        error: "This account is currently paused. Contact the developer to re-enable access.",
+      });
+    }
+
     const matches = await bcrypt.compare(password, user.passwordHash);
     if (!matches) {
       return res.status(401).json({ error: "Invalid email or password." });
@@ -30,12 +49,7 @@ export async function login(req, res, next) {
 
     return res.json({
       token,
-      user: {
-        id: String(user._id),
-        name: user.name,
-        email: user.email,
-        role: user.role,
-      },
+      user: sanitizeUser(user),
     });
   } catch (err) {
     return next(err);
@@ -48,7 +62,7 @@ export async function getMe(req, res, next) {
     if (!user) {
       return res.status(404).json({ error: "User not found." });
     }
-    return res.json({ user });
+    return res.json({ user: sanitizeUser(user) });
   } catch (err) {
     return next(err);
   }
@@ -72,7 +86,7 @@ export async function changePassword(req, res, next) {
     }
     const passwordHash = await bcrypt.hash(String(newPassword), 10);
     await User.findByIdAndUpdate(req.user.id, { $set: { passwordHash } });
-    return res.json({ message: "Admin password updated successfully." });
+    return res.json({ message: "Password updated successfully." });
   } catch (err) {
     return next(err);
   }

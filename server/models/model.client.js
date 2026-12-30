@@ -63,7 +63,19 @@ const clientSchema = new mongoose.Schema(
     lastCollectedAt: { type: String, default: "" },
     totalMaintenanceCollected: { type: Number, default: 0 },
 
-    // Commission partner tracking
+    // Commission partner tracking & Sales handoff
+    salesUserId: { type: String, default: "" },
+    salesUserName: { type: String, default: "" },
+    salesLeadId: { type: String, default: "" },
+    handoffStatus: {
+      type: String,
+      enum: ["", "Pending Acceptance", "Accepted", "Delivered"],
+      default: "",
+    },
+    requirementsSummary: { type: String, default: "" },
+    targetDeadline: { type: String, default: "" },
+    assetsStatus: { type: String, default: "" },
+
     commissionEnabled: { type: Boolean, default: false },
     commissionPartner: { type: String, default: "" },
     commissionType: {

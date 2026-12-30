@@ -11,6 +11,10 @@ import {
   AlertTriangle,
   ArrowRight,
   RefreshCw,
+  UserCheck,
+  Sparkles,
+  Phone,
+  Check,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -28,6 +32,7 @@ export default function AdminOverview() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [collectingId, setCollectingId] = useState("");
+  const [acceptingId, setAcceptingId] = useState("");
   const [toast, setToast] = useState("");
 
   const load = useCallback(async () => {
@@ -63,6 +68,22 @@ export default function AdminOverview() {
     }
   };
 
+  const acceptHandoff = async (deal) => {
+    setAcceptingId(deal._id);
+    try {
+      const res = await apiRequest(`/sales/deals/${deal._id}/accept`, {
+        method: "POST",
+      });
+      setToast(res.message);
+      await load();
+    } catch (err) {
+      setToast(err.message);
+    } finally {
+      setAcceptingId("");
+      setTimeout(() => setToast(""), 4000);
+    }
+  };
+
   if (loading && !data) {
     return (
       <div className="space-y-4">
@@ -79,6 +100,8 @@ export default function AdminOverview() {
   const k = data?.kpis || {};
   const trend = data?.monthlyTrend || [];
   const dueQueue = data?.dueQueue || [];
+  const handoffQueue = data?.handoffQueue || [];
+  const salesLeaderboard = data?.salesLeaderboard || [];
   const recentPayments = data?.recentPayments || [];
 
   const cards = [
@@ -170,8 +193,83 @@ export default function AdminOverview() {
         })}
       </div>
 
+      {/* Incoming Deals Passed by Sales Team */}
+      {handoffQueue.length > 0 && (
+        <div className="rounded-2xl bg-gradient-to-br from-emerald-500/12 via-[#101015] to-amber-500/10 border border-emerald-400/35 p-5 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-emerald-400" />
+              <h2 className="text-base sm:text-lg font-bold text-white">
+                New Deals Passed by Sales ({handoffQueue.length})
+              </h2>
+            </div>
+            <Link to="/admin/clients" className="text-xs font-semibold text-emerald-300 hover:underline">
+              Open Clients &amp; Vault →
+            </Link>
+          </div>
+
+          <div className="grid lg:grid-cols-2 gap-3.5">
+            {handoffQueue.map((deal) => (
+              <div
+                key={deal._id}
+                className="rounded-2xl bg-black/55 border border-white/10 p-4 space-y-3"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-bold text-white text-base">{deal.clientName}</span>
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-mono text-[10px] font-bold">
+                        Closed by {deal.salesUserName}
+                      </span>
+                    </div>
+                    <div className="text-xs text-zinc-400 mt-0.5">
+                      {deal.projectTitle} · {deal.city}
+                    </div>
+                    {deal.phone && (
+                      <div className="inline-flex items-center gap-1 text-xs font-mono text-zinc-300 mt-1">
+                        <Phone className="w-3 h-3 text-amber-400" /> {deal.phone}
+                      </div>
+                    )}
+                  </div>
+                  <div className="text-right shrink-0">
+                    <div className="font-mono text-sm font-bold text-amber-300">
+                      {formatINR(deal.projectAmount)}
+                    </div>
+                    <div className="font-mono text-[10px] text-emerald-400">
+                      Adv: {formatINR(deal.projectPaid)}
+                    </div>
+                  </div>
+                </div>
+
+                {deal.requirementsSummary && (
+                  <div className="rounded-xl bg-white/[0.03] border border-white/[0.07] p-3 text-xs text-zinc-300 whitespace-pre-line leading-relaxed max-h-32 overflow-y-auto">
+                    {deal.requirementsSummary}
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <span className="font-mono text-[11px] text-purple-300">
+                    Comm ({deal.commissionRate}%): {formatINR(deal.commissionAmount)} ·{" "}
+                    {deal.monthlyFee > 0 ? `Rent ${formatINR(deal.monthlyFee)}/mo` : "No rent"}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={acceptingId === deal._id}
+                    onClick={() => acceptHandoff(deal)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 disabled:opacity-60 text-black text-xs font-bold"
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    {acceptingId === deal._id ? "Accepting..." : "Accept & Start Build"}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Quick secondary row */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         <Link
           to="/admin/clients"
           className="rounded-2xl bg-[#101015] border border-white/[0.07] p-4 hover:border-amber-400/40 transition-colors"
@@ -180,7 +278,9 @@ export default function AdminOverview() {
             <Users className="w-3.5 h-3.5 text-amber-400" /> Total Clients
           </div>
           <div className="text-xl font-bold text-white mt-1.5">{k.totalClients || 0}</div>
-          <div className="text-[11px] text-zinc-500">{k.deliveredClients || 0} delivered</div>
+          <div className="text-[11px] text-zinc-500">
+            {k.inProgressClients || 0} building · {k.deliveredClients || 0} delivered
+          </div>
         </Link>
 
         <div className="rounded-2xl bg-[#101015] border border-white/[0.07] p-4">
@@ -194,21 +294,36 @@ export default function AdminOverview() {
         </div>
 
         <Link
+          to="/admin/team"
+          className="rounded-2xl bg-[#101015] border border-white/[0.07] p-4 hover:border-emerald-400/40 transition-colors"
+        >
+          <div className="flex items-center gap-2 text-xs text-zinc-400">
+            <UserCheck className="w-3.5 h-3.5 text-emerald-400" /> Sales Team Pipeline
+          </div>
+          <div className="text-xl font-bold text-white mt-1.5">
+            {k.totalSalesLeadsCount || 0} leads
+          </div>
+          <div className="text-[11px] text-zinc-500">
+            {k.activeSalesTeamCount || 0} active sales reps
+          </div>
+        </Link>
+
+        <Link
           to="/admin/inquiries"
           className="rounded-2xl bg-[#101015] border border-white/[0.07] p-4 hover:border-amber-400/40 transition-colors"
         >
           <div className="flex items-center gap-2 text-xs text-zinc-400">
-            <Inbox className="w-3.5 h-3.5 text-sky-400" /> New Inquiries
+            <Inbox className="w-3.5 h-3.5 text-sky-400" /> Site Inquiries
           </div>
           <div className="text-xl font-bold text-white mt-1.5">
-            {k.newInquiriesCount || 0}
+            {k.newInquiriesCount || 0} new
           </div>
-          <div className="text-[11px] text-zinc-500">{k.totalInquiries || 0} total leads</div>
+          <div className="text-[11px] text-zinc-500">{k.totalInquiries || 0} total inquiries</div>
         </Link>
 
         <Link
           to="/admin/projects"
-          className="rounded-2xl bg-[#101015] border border-white/[0.07] p-4 hover:border-amber-400/40 transition-colors"
+          className="rounded-2xl bg-[#101015] border border-white/[0.07] p-4 hover:border-amber-400/40 transition-colors col-span-2 lg:col-span-1"
         >
           <div className="text-xs text-zinc-400">Portfolio Live</div>
           <div className="text-xl font-bold text-white mt-1.5">{k.projectsCount || 0}</div>
@@ -303,6 +418,65 @@ export default function AdminOverview() {
             </div>
           )}
         </div>
+      </div>
+
+      {/* Sales Team Performance Board */}
+      <div className="rounded-2xl bg-[#101015] border border-white/[0.08] p-5 sm:p-6">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <UserCheck className="w-4 h-4 text-emerald-400" />
+            <h2 className="text-lg font-bold text-white">Sales Team Performance</h2>
+          </div>
+          <Link to="/admin/team" className="text-xs text-amber-400 hover:underline">
+            Manage Team &amp; IDs →
+          </Link>
+        </div>
+
+        {salesLeaderboard.length === 0 ? (
+          <div className="text-xs text-zinc-400 py-3">
+            No sales executives created yet. Add your salesperson login in{" "}
+            <Link to="/admin/team" className="text-amber-300 underline">
+              Sales Team &amp; IDs
+            </Link>{" "}
+            to start tracking leads, closed deals, and commissions.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm min-w-[600px]">
+              <thead className="text-xs font-mono uppercase text-zinc-500 border-b border-white/[0.07]">
+                <tr>
+                  <th className="py-2 pr-4">Salesperson</th>
+                  <th className="py-2 pr-4">Leads Logged</th>
+                  <th className="py-2 pr-4">Deals Passed</th>
+                  <th className="py-2 pr-4">Revenue Booked</th>
+                  <th className="py-2 text-right">Commission Due</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/[0.05]">
+                {salesLeaderboard.map((rep) => (
+                  <tr key={rep._id} className="hover:bg-white/[0.02]">
+                    <td className="py-3 pr-4">
+                      <div className="font-semibold text-white">{rep.name}</div>
+                      <div className="text-[11px] font-mono text-zinc-400">
+                        {rep.email} · {rep.commissionRate}%
+                      </div>
+                    </td>
+                    <td className="py-3 pr-4 font-mono text-zinc-300">{rep.leadsCount}</td>
+                    <td className="py-3 pr-4 font-mono text-emerald-400 font-bold">
+                      {rep.passedDeals}
+                    </td>
+                    <td className="py-3 pr-4 font-mono text-amber-300">
+                      {formatINR(rep.bookedRevenue)}
+                    </td>
+                    <td className="py-3 text-right font-mono text-purple-300 font-bold">
+                      {formatINR(rep.commissionPending)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       {/* Recent Ledger Transactions */}

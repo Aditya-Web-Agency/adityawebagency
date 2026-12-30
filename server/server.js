@@ -25,6 +25,8 @@ import clientRoutes from "./routes/route.client.js";
 import paymentRoutes from "./routes/route.payment.js";
 import inquiryRoutes from "./routes/route.inquiry.js";
 import analyticsRoutes from "./routes/route.analytics.js";
+import teamRoutes from "./routes/route.team.js";
+import salesRoutes from "./routes/route.sales.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -105,13 +107,15 @@ app.post("/api/inquiries", inquiryLimiter);
 app.post("/api/public/inquiries", inquiryLimiter);
 app.use("/api/inquiries", inquiryRoutes);
 app.use("/api/analytics", analyticsRoutes);
+app.use("/api/team", teamRoutes);
+app.use("/api/sales", salesRoutes);
 
 // Serve built client when running in production unified mode
 const clientDist = path.resolve(__dirname, "../client/dist");
 if (fs.existsSync(clientDist)) {
   app.use(express.static(clientDist));
   app.get(/^(?!\/api).*/, (req, res) => {
-    if (req.path.startsWith("/admin")) {
+    if (req.path.startsWith("/admin") || req.path.startsWith("/sales")) {
       res.setHeader("X-Robots-Tag", "noindex, nofollow");
     }
     res.sendFile(path.join(clientDist, "index.html"));

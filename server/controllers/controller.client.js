@@ -1,6 +1,7 @@
 import Client from "../models/model.client.js";
 import Payment from "../models/model.payment.js";
 import TechStack from "../models/model.techStack.js";
+import SalesLead from "../models/model.salesLead.js";
 import { encryptSecret, decryptSecret } from "../utils/crypto.js";
 
 function pad(n) {
@@ -377,6 +378,13 @@ export async function updateClient(req, res, next) {
       ...(b.commissionPartner !== undefined && {
         commissionPartner: String(b.commissionPartner).trim(),
       }),
+      ...(b.requirementsSummary !== undefined && {
+        requirementsSummary: String(b.requirementsSummary).trim(),
+      }),
+      ...(b.handoffStatus !== undefined && { handoffStatus: b.handoffStatus }),
+      ...(b.projectStatus === "Delivered" && existing.salesLeadId && { handoffStatus: "Delivered" }),
+      ...(b.projectStatus === "In Progress" &&
+        existing.handoffStatus === "Pending Acceptance" && { handoffStatus: "Accepted" }),
       commissionType,
       commissionRate,
       commissionFixedAmount,
@@ -389,6 +397,21 @@ export async function updateClient(req, res, next) {
     };
 
     const updated = await Client.findByIdAndUpdate(req.params.id, { $set: patch }, { new: true });
+
+    if (existing.salesLeadId) {
+      const nextHandoff =
+        patch.handoffStatus === "Delivered" || b.projectStatus === "Delivered"
+          ? "Delivered"
+          : b.projectStatus === "In Progress"
+          ? "In Build"
+          : undefined;
+      if (nextHandoff) {
+        await SalesLead.findByIdAndUpdate(existing.salesLeadId, {
+          $set: { handoffStatus: nextHandoff },
+        });
+      }
+    }
+
     res.json({ client: formatClientForAdmin(updated) });
   } catch (err) {
     next(err);
@@ -442,12 +465,19 @@ export async function completeAndCollect(req, res, next) {
       ),
       ...(markDelivered && {
         projectStatus: "Delivered",
+        ...(client.salesLeadId && { handoffStatus: "Delivered" }),
         completedAt: client.completedAt || date,
         deliveryDate: client.deliveryDate || date,
       }),
     };
 
     const updated = await Client.findByIdAndUpdate(req.params.id, { $set: patch }, { new: true });
+
+    if (markDelivered && client.salesLeadId) {
+      await SalesLead.findByIdAndUpdate(client.salesLeadId, {
+        $set: { handoffStatus: "Delivered" },
+      });
+    }
 
     let payment = null;
     if (collectedAmount > 0) {

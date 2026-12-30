@@ -5,13 +5,13 @@ import {
   updatePackage,
   deletePackage,
 } from "../controllers/controller.package.js";
-import { requireAuth } from "../middleware/middleware.auth.js";
+import { requireDeveloper } from "../middleware/middleware.auth.js";
 
 const router = express.Router();
 
 router.get("/", listPackages);
-router.post("/", requireAuth, createPackage);
-router.put("/:id", requireAuth, updatePackage);
-router.delete("/:id", requireAuth, deletePackage);
+router.post("/", requireDeveloper, createPackage);
+router.put("/:id", requireDeveloper, updatePackage);
+router.delete("/:id", requireDeveloper, deletePackage);
 
 export default router;

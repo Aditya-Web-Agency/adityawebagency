@@ -14,16 +14,22 @@ import {
   ExternalLink,
   Menu,
   X,
+  UserCheck,
+  PhoneCall,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import SeoHead from "../../components/common/SeoHead";
 
-const MENU = [
+const OPERATIONS_MENU = [
   { to: "/admin", end: true, label: "Overview", icon: LayoutDashboard },
   { to: "/admin/clients", label: "Clients & Vault", icon: Users },
+  { to: "/admin/team", label: "Sales Team & IDs", icon: UserCheck },
   { to: "/admin/maintenance", label: "Monthly Rentals", icon: CalendarClock },
   { to: "/admin/payments", label: "Revenue & Ledger", icon: IndianRupee },
-  { to: "/admin/inquiries", label: "Leads / Inquiries", icon: Inbox },
+  { to: "/admin/inquiries", label: "Website Leads", icon: Inbox },
+];
+
+const CMS_MENU = [
   { to: "/admin/projects", label: "Portfolio Projects", icon: Briefcase },
   { to: "/admin/packages", label: "Pricing Packages", icon: Package },
   { to: "/admin/content", label: "Site Content", icon: FileText },
@@ -43,13 +49,36 @@ export default function AdminLayout() {
   }
 
   if (!user) return <Navigate to="/admin/login" replace />;
+  if (user.role === "sales") return <Navigate to="/sales" replace />;
+
+  const renderLink = (item) => {
+    const Icon = item.icon;
+    return (
+      <NavLink
+        key={item.to}
+        to={item.to}
+        end={item.end}
+        onClick={() => setSidebarOpen(false)}
+        className={({ isActive }) =>
+          `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+            isActive
+              ? "bg-amber-400 text-black font-bold"
+              : "text-zinc-300 hover:bg-white/[0.06] hover:text-white"
+          }`
+        }
+      >
+        <Icon className="w-4 h-4 shrink-0" />
+        <span>{item.label}</span>
+      </NavLink>
+    );
+  };
 
   const SidebarContent = () => (
     <div className="flex flex-col h-full">
       <div className="p-5 border-b border-white/[0.08] flex items-center justify-between">
         <div>
           <div className="font-display font-bold text-white text-base">
-            Aditya <span className="text-amber-400">Admin</span>
+            Aditya <span className="text-amber-400">Developer</span>
           </div>
           <div className="font-mono text-[10px] uppercase tracking-widest text-zinc-500">
             Agency Control OS
@@ -64,28 +93,27 @@ export default function AdminLayout() {
         </button>
       </div>
 
-      <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-        {MENU.map((item) => {
-          const Icon = item.icon;
-          return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              onClick={() => setSidebarOpen(false)}
-              className={({ isActive }) =>
-                `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${
-                  isActive
-                    ? "bg-amber-400 text-black font-bold"
-                    : "text-zinc-300 hover:bg-white/[0.06] hover:text-white"
-                }`
-              }
-            >
-              <Icon className="w-4 h-4 shrink-0" />
-              <span>{item.label}</span>
-            </NavLink>
-          );
-        })}
+      <nav className="flex-1 p-3 space-y-4 overflow-y-auto">
+        <div className="space-y-1">
+          <div className="px-3 pb-1 font-mono text-[10px] uppercase tracking-widest text-zinc-500">
+            Agency Operations
+          </div>
+          {OPERATIONS_MENU.map(renderLink)}
+        </div>
+
+        <div className="space-y-1 pt-2 border-t border-white/[0.06]">
+          <div className="px-3 pb-1 font-mono text-[10px] uppercase tracking-widest text-zinc-500">
+            Website CMS
+          </div>
+          {CMS_MENU.map(renderLink)}
+        </div>
+
+        <Link
+          to="/sales"
+          className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-emerald-400/25 bg-emerald-500/10 text-emerald-300 text-xs font-bold hover:bg-emerald-500/20 transition-colors"
+        >
+          <PhoneCall className="w-3.5 h-3.5" /> View Sales Portal
+        </Link>
       </nav>
 
       <div className="p-4 border-t border-white/[0.08] space-y-2">
@@ -117,7 +145,7 @@ export default function AdminLayout() {
 
   return (
     <div className="min-h-screen bg-[#070709] text-[#F5F3EE] flex">
-      <SeoHead title="Admin Panel | Aditya Web Agency" path="/admin" noindex />
+      <SeoHead title="Developer Admin Panel | Aditya Web Agency" path="/admin" noindex />
 
       {/* Desktop sidebar */}
       <aside className="hidden lg:block w-64 shrink-0 bg-[#0b0b0f] border-r border-white/[0.08] sticky top-0 h-screen">
@@ -129,7 +157,7 @@ export default function AdminLayout() {
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
             onClick={() => setSidebarOpen(false)}
-            className="fixed inset-0 bg-black/70 backdrop-blur-sm"
+            className="fixed inset-0 bg-black/70"
           />
           <aside className="relative z-10 w-64 bg-[#0b0b0f] border-r border-white/10 h-full">
             <SidebarContent />
@@ -139,7 +167,7 @@ export default function AdminLayout() {
 
       {/* Main content area */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="lg:hidden sticky top-0 z-30 h-14 px-4 bg-[#0b0b0f]/95 backdrop-blur-md border-b border-white/[0.08] flex items-center justify-between">
+        <header className="lg:hidden sticky top-0 z-30 h-14 px-4 bg-[#0b0b0f]/95 border-b border-white/[0.08] flex items-center justify-between">
           <button
             type="button"
             onClick={() => setSidebarOpen(true)}
@@ -149,7 +177,7 @@ export default function AdminLayout() {
             <Menu className="w-5 h-5" />
           </button>
           <span className="font-display font-bold text-sm">
-            Aditya <span className="text-amber-400">Admin</span>
+            Aditya <span className="text-amber-400">Developer OS</span>
           </span>
           <Link to="/" className="text-xs text-amber-400 font-semibold">
             Site ↗

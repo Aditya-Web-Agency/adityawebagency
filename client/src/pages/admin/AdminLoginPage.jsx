@@ -12,7 +12,9 @@ export default function AdminLoginPage() {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  if (!loading && user) return <Navigate to="/admin" replace />;
+  if (!loading && user) {
+    return <Navigate to={user.role === "sales" ? "/sales" : "/admin"} replace />;
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -29,15 +31,16 @@ export default function AdminLoginPage() {
 
   return (
     <div className="min-h-screen bg-[#070709] flex items-center justify-center p-4">
-      <SeoHead title="Admin Sign In | Aditya Web Agency" path="/admin/login" noindex />
+      <SeoHead title="Agency Sign In | Aditya Web Agency" path="/admin/login" noindex />
       <div className="w-full max-w-md rounded-3xl bg-[#101015] border border-white/10 p-8 shadow-2xl">
         <div className="flex flex-col items-center text-center mb-8">
           <div className="w-14 h-14 rounded-full bg-amber-500/15 border border-amber-400/40 flex items-center justify-center text-amber-400 mb-4">
             <Lock className="w-6 h-6" />
           </div>
-          <h1 className="text-2xl font-bold text-white">Agency Command Center</h1>
+          <h1 className="text-2xl font-bold text-white">Agency Workspace Sign In</h1>
           <p className="text-sm text-zinc-400 mt-1">
-            Sign in to manage projects, clients, rentals & commissions.
+            Sign in with your <strong className="text-zinc-200">Developer</strong> or{" "}
+            <strong className="text-emerald-300">Sales Partner</strong> email &amp; password.
           </p>
         </div>
 
@@ -50,7 +53,7 @@ export default function AdminLoginPage() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-medium text-zinc-300 mb-1.5">
-              Admin Email
+              Account Email / ID
             </label>
             <input
               type="email"
@@ -93,7 +96,7 @@ export default function AdminLoginPage() {
             disabled={submitting}
             className="w-full py-3.5 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-60 text-black font-bold text-sm transition-colors mt-2"
           >
-            {submitting ? "Signing in..." : "Sign In to Dashboard"}
+            {submitting ? "Signing in..." : "Sign In to Workspace"}
           </button>
         </form>
 
