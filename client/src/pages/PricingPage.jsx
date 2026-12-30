@@ -8,11 +8,6 @@ import {
   ArrowUpRight,
   ChevronDown,
   Calculator,
-  Server,
-  CreditCard,
-  Search,
-  MapPin,
-  Instagram,
   Lock,
 } from "lucide-react";
 import SeoHead from "../components/common/SeoHead";
@@ -22,95 +17,29 @@ import TiltCard from "../components/animations/TiltCard";
 import CtaBanner from "../components/home/CtaBanner";
 import { useSiteData } from "../context/SiteDataContext";
 import { formatINR } from "../services/api";
-
-const BASE_FRONTEND = 6500;
-const FIXED_MAINTENANCE = 199;
-
-const BUILD_ADDONS = [
-  {
-    id: "server",
-    label: "Server / Backend & Management System",
-    price: 5000,
-    icon: Server,
-    accent: "#38bdf8",
-    note: "Required for live data: restaurant booking, turf booking, gym membership cards, tuition centre management, or admin panel.",
-  },
-  {
-    id: "gateway",
-    label: "Payment Gateway Integration",
-    price: 3000,
-    icon: CreditCard,
-    accent: "#10b981",
-    note: "Accept online UPI, cards & netbanking (Razorpay / PhonePe / online checkout).",
-  },
-  {
-    id: "seo",
-    label: "On-Site SEO Setup (One-Time Only)",
-    price: 1500,
-    icon: Search,
-    accent: "#22d3ee",
-    note: "Charged ONCE, NOT monthly — meta tags, JSON-LD schema, sitemap.xml, Search Console indexing & speed tuning.",
-  },
-];
-
-const MONTHLY_ADDONS = [
-  {
-    id: "gbp",
-    label: "Google Business Profile Management",
-    price: 500,
-    icon: MapPin,
-    accent: "#f97316",
-    note: "Google Maps optimization, weekly posts, photo uploads, Q&A & review reply support.",
-  },
-  {
-    id: "instagram",
-    label: "Instagram / Social Media Handling",
-    price: 1000,
-    icon: Instagram,
-    accent: "#ec4899",
-    note: "Includes 22 designed image posts + 2 reels published every month, with captions & hashtags.",
-  },
-];
-
-const QUICK_EXAMPLES = [
-  {
-    title: "Cafe / Salon / Shop",
-    subtitle: "Frontend Only",
-    build: "₹6,500 once",
-    monthly: "₹199/mo fixed",
-    ids: [],
-    accent: "#f59e0b",
-  },
-  {
-    title: "Gym / Tuition / Restaurant Booking",
-    subtitle: "Frontend + Server",
-    build: "₹11,500 once",
-    monthly: "₹199/mo fixed",
-    ids: ["server"],
-    accent: "#38bdf8",
-  },
-  {
-    title: "Booking + Payments + On-Site SEO",
-    subtitle: "₹6,500 + ₹5,000 + ₹3,000 + ₹1,500",
-    build: "₹16,000 once",
-    monthly: "₹199/mo fixed",
-    ids: ["server", "gateway", "seo"],
-    accent: "#10b981",
-  },
-  {
-    title: "Frontend + Google + Instagram",
-    subtitle: "Full Local Visibility",
-    build: "₹6,500 once",
-    monthly: "₹1,699/mo",
-    ids: ["gbp", "instagram"],
-    accent: "#ec4899",
-  },
-];
+import { getAddonIcon, computePresetTotals } from "../utils/pricingHelpers";
 
 export default function PricingPage() {
-  const { packages, faqs, settings } = useSiteData();
-  const basePrice = Number(settings.startingPrice || BASE_FRONTEND);
-  const fixedMaint = Number(settings.defaultMonthlyMaintenance || FIXED_MAINTENANCE);
+  const { packages, addons, faqs, settings } = useSiteData();
+  const basePrice = Number(settings.startingPrice ?? 6500);
+  const baseLabel = settings.baseFrontendLabel || "Frontend Website";
+  const baseNote =
+    settings.baseFrontendNote || "Hand-coded responsive UI & animations";
+  const fixedMaint = Number(settings.defaultMonthlyMaintenance ?? 199);
+  const maintLabel = settings.baseMaintenanceLabel || "Fixed Maintenance";
+  const maintNote = settings.baseMaintenanceNote || "Uptime, edits, SSL & support";
+
+  const buildAddons = (addons || []).filter(
+    (a) => a.active !== false && a.kind !== "monthly"
+  );
+  const monthlyAddons = (addons || []).filter(
+    (a) => a.active !== false && a.kind === "monthly"
+  );
+  const quickPresets = Array.isArray(settings.pricingPresets)
+    ? settings.pricingPresets
+    : [];
+
+  const getAddonKey = (addon) => addon.slug || addon._id;
 
   const [selectedIds, setSelectedIds] = useState([]);
   const [openFaq, setOpenFaq] = useState(0);
@@ -120,18 +49,30 @@ export default function PricingPage() {
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
     );
 
-  const pickedBuild = BUILD_ADDONS.filter((a) => selectedIds.includes(a.id));
-  const pickedMonthly = MONTHLY_ADDONS.filter((a) => selectedIds.includes(a.id));
+  const pickedBuild = buildAddons.filter((a) => selectedIds.includes(getAddonKey(a)));
+  const pickedMonthly = monthlyAddons.filter((a) => selectedIds.includes(getAddonKey(a)));
 
-  const oneTimeTotal = basePrice + pickedBuild.reduce((s, a) => s + a.price, 0);
-  const monthlyTotal = fixedMaint + pickedMonthly.reduce((s, a) => s + a.price, 0);
+  const oneTimeTotal =
+    basePrice + pickedBuild.reduce((s, a) => s + Number(a.price || 0), 0);
+  const monthlyTotal =
+    fixedMaint + pickedMonthly.reduce((s, a) => s + Number(a.price || 0), 0);
 
   const summaryItems = [
-    "Frontend Website",
+    baseLabel,
     ...pickedBuild.map((b) => b.label),
-    "Fixed Maintenance",
+    maintLabel,
     ...pickedMonthly.map((m) => m.label),
   ].join(" + ");
+
+  const shortAddonSummary = [...buildAddons, ...monthlyAddons]
+    .slice(0, 5)
+    .map(
+      (a) =>
+        `${a.label.split("(")[0].trim()} +${formatINR(a.price)}${
+          a.kind === "monthly" ? "/mo" : " once"
+        }`
+    )
+    .join(", ");
 
   const faqSchema =
     faqs && faqs.length > 0
@@ -152,10 +93,16 @@ export default function PricingPage() {
   return (
     <PageTransition>
       <SeoHead
-        title="Website Pricing & Exact Calculator — ₹6,500 + ₹199/mo Fixed | Aditya Web Agency"
-        description="Calculate exact website cost: Frontend ₹6,500 once, Server +₹5,000 once, Payment Gateway +₹3,000 once, On-Site SEO ₹1,500 once (not monthly), Fixed Maintenance ₹199/mo, Google Profile ₹500/mo, Instagram ₹1,000/mo."
+        title={`Website Pricing & Exact Calculator — ${formatINR(basePrice)} + ${formatINR(
+          fixedMaint
+        )}/mo Fixed | ${settings.agencyName || "Aditya Web Agency"}`}
+        description={`Calculate exact website cost: ${baseLabel} ${formatINR(
+          basePrice
+        )} once, Fixed Maintenance ${formatINR(fixedMaint)}/mo${
+          shortAddonSummary ? `, ${shortAddonSummary}` : ""
+        }.`}
         path="/pricing"
-        keywords="website cost India ₹6500, website pricing West Bengal, affordable website developer Midnapore, ₹199 website maintenance, booking website price India, SEO setup cost, adityawebagency.in pricing"
+        keywords="website cost India, website pricing West Bengal, affordable website developer Midnapore, monthly website maintenance, booking website price India, SEO setup cost, adityawebagency.in pricing"
         schemas={faqSchema ? [faqSchema] : []}
       />
 
@@ -163,10 +110,12 @@ export default function PricingPage() {
         reel="REEL 04 // EXACT PRICING"
         title="Simple Pricing. Zero"
         accentWord="Confusion."
-        subtitle={`Frontend website starts at ₹${basePrice.toLocaleString(
-          "en-IN"
-        )} with fixed ₹${fixedMaint}/mo maintenance — add only what your business needs (Server +₹5,000, Payment Gateway +₹3,000, On-Site SEO ₹1,500 once, Google Profile ₹500/mo, Instagram ₹1,000/mo).`}
-        ringText="₹6,500 FRONTEND · ₹199/MO FIXED · "
+        subtitle={`${baseLabel} starts at ${formatINR(basePrice)} with fixed ${formatINR(
+          fixedMaint
+        )}/mo maintenance${
+          shortAddonSummary ? ` — add only what your business needs (${shortAddonSummary})` : ""
+        }.`}
+        ringText={`${formatINR(basePrice)} FRONTEND · ${formatINR(fixedMaint)}/MO FIXED · `}
         accentColor="#10b981"
       />
 
@@ -184,33 +133,47 @@ export default function PricingPage() {
               </span>
             </h2>
             <p className="mt-3 text-sm sm:text-base text-zinc-400 max-w-2xl mx-auto">
-              Every website begins with the <strong className="text-white">₹6,500 frontend</strong> and{" "}
-              <strong className="text-emerald-400">fixed ₹199/month maintenance</strong>. Tap any optional add-on or real-world preset below.
+              Every website begins with the{" "}
+              <strong className="text-white">
+                {formatINR(basePrice)} {baseLabel.toLowerCase()}
+              </strong>{" "}
+              and{" "}
+              <strong className="text-emerald-400">
+                fixed {formatINR(fixedMaint)}/month maintenance
+              </strong>
+              . Tap any optional add-on or real-world preset below.
             </p>
           </div>
 
           {/* Quick 1-Tap Real-World Presets */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-8">
-            {QUICK_EXAMPLES.map((ex) => (
-              <button
-                key={ex.title}
-                type="button"
-                onClick={() => setSelectedIds(ex.ids)}
-                className="text-left p-4 rounded-2xl bg-[#0e0e14] border border-white/10 hover:border-amber-400/60 transition-all group"
-              >
-                <div className="font-bold text-sm text-white group-hover:text-amber-300 transition-colors">
-                  {ex.title}
-                </div>
-                <div className="text-[11px] text-zinc-400 mt-0.5">{ex.subtitle}</div>
-                <div className="mt-2.5 flex items-center justify-between font-mono text-xs">
-                  <span style={{ color: ex.accent }} className="font-bold">
-                    {ex.build}
-                  </span>
-                  <span className="text-emerald-400">{ex.monthly}</span>
-                </div>
-              </button>
-            ))}
-          </div>
+          {quickPresets.length > 0 && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-8">
+              {quickPresets.map((ex, i) => {
+                const totals = computePresetTotals(ex, settings, addons);
+                return (
+                  <button
+                    key={`${ex.title}-${i}`}
+                    type="button"
+                    onClick={() => setSelectedIds(ex.addonSlugs || [])}
+                    className="text-left p-4 rounded-2xl bg-[#0e0e14] border border-white/10 hover:border-amber-400/60 transition-all group"
+                  >
+                    <div className="font-bold text-sm text-white group-hover:text-amber-300 transition-colors">
+                      {ex.title}
+                    </div>
+                    <div className="text-[11px] text-zinc-400 mt-0.5">{ex.subtitle}</div>
+                    <div className="mt-2.5 flex items-center justify-between font-mono text-xs">
+                      <span style={{ color: ex.accent || "#f59e0b" }} className="font-bold">
+                        {formatINR(totals.oneTimeTotal)} once
+                      </span>
+                      <span className="text-emerald-400">
+                        {formatINR(totals.monthlyTotal)}/mo
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           <div className="rounded-3xl bg-[#0e0e14] border border-amber-400/30 p-6 sm:p-10 grid lg:grid-cols-12 gap-8 items-start">
               {/* LEFT: Selections */}
@@ -225,11 +188,9 @@ export default function PricingPage() {
                       <div>
                         <div className="flex items-center gap-1.5 font-bold text-sm text-white">
                           <Lock className="w-3.5 h-3.5 text-amber-400" />
-                          Frontend Website
+                          {baseLabel}
                         </div>
-                        <div className="text-xs text-zinc-300 mt-1">
-                          Hand-coded responsive UI & animations
-                        </div>
+                        <div className="text-xs text-zinc-300 mt-1">{baseNote}</div>
                       </div>
                       <span className="font-mono text-sm font-bold text-amber-300 shrink-0">
                         {formatINR(basePrice)}
@@ -240,11 +201,9 @@ export default function PricingPage() {
                       <div>
                         <div className="flex items-center gap-1.5 font-bold text-sm text-white">
                           <Lock className="w-3.5 h-3.5 text-emerald-400" />
-                          Fixed Maintenance
+                          {maintLabel}
                         </div>
-                        <div className="text-xs text-zinc-300 mt-1">
-                          Uptime, edits, SSL & support
-                        </div>
+                        <div className="text-xs text-zinc-300 mt-1">{maintNote}</div>
                       </div>
                       <span className="font-mono text-sm font-bold text-emerald-300 shrink-0">
                         {formatINR(fixedMaint)}/mo
@@ -254,128 +213,140 @@ export default function PricingPage() {
                 </div>
 
                 {/* One-Time Build Add-Ons */}
-                <div>
-                  <div className="font-mono text-xs uppercase tracking-[0.22em] text-sky-400 mb-3">
-                    Optional One-Time Add-Ons (Pay Once)
-                  </div>
-                  <div className="space-y-3">
-                    {BUILD_ADDONS.map((addon) => {
-                      const Icon = addon.icon;
-                      const active = selectedIds.includes(addon.id);
-                      return (
-                        <button
-                          key={addon.id}
-                          type="button"
-                          onClick={() => toggle(addon.id)}
-                          className={`w-full p-4 rounded-2xl border text-left transition-all flex items-start justify-between gap-4 ${
-                            active
-                              ? "bg-white/[0.07] border-amber-400"
-                              : "bg-white/[0.02] border-white/10 hover:border-white/25"
-                          }`}
-                        >
-                          <div className="flex items-start gap-3">
-                            <div
-                              className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5"
-                              style={{
-                                backgroundColor: `${addon.accent}22`,
-                                color: addon.accent,
-                              }}
-                            >
-                              <Icon className="w-4 h-4" />
-                            </div>
-                            <div>
-                              <div className="font-bold text-sm sm:text-base text-white flex items-center gap-2">
-                                {addon.label}
+                {buildAddons.length > 0 && (
+                  <div>
+                    <div className="font-mono text-xs uppercase tracking-[0.22em] text-sky-400 mb-3">
+                      Optional One-Time Add-Ons (Pay Once)
+                    </div>
+                    <div className="space-y-3">
+                      {buildAddons.map((addon) => {
+                        const key = getAddonKey(addon);
+                        const Icon = getAddonIcon(addon.icon);
+                        const active = selectedIds.includes(key);
+                        const accent = addon.accent || "#38bdf8";
+                        return (
+                          <button
+                            key={addon._id || key}
+                            type="button"
+                            onClick={() => toggle(key)}
+                            className={`w-full p-4 rounded-2xl border text-left transition-all flex items-start justify-between gap-4 ${
+                              active
+                                ? "bg-white/[0.07] border-amber-400"
+                                : "bg-white/[0.02] border-white/10 hover:border-white/25"
+                            }`}
+                          >
+                            <div className="flex items-start gap-3">
+                              <div
+                                className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5"
+                                style={{
+                                  backgroundColor: `${accent}22`,
+                                  color: accent,
+                                }}
+                              >
+                                <Icon className="w-4 h-4" />
                               </div>
-                              <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
-                                {addon.note}
-                              </p>
+                              <div>
+                                <div className="font-bold text-sm sm:text-base text-white flex items-center gap-2">
+                                  {addon.label}
+                                </div>
+                                {addon.note && (
+                                  <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
+                                    {addon.note}
+                                  </p>
+                                )}
+                              </div>
                             </div>
-                          </div>
-                          <div className="text-right shrink-0">
-                            <div className="font-mono text-sm font-bold text-white">
-                              +{formatINR(addon.price)}
+                            <div className="text-right shrink-0">
+                              <div className="font-mono text-sm font-bold text-white">
+                                +{formatINR(addon.price)}
+                              </div>
+                              <div className="font-mono text-[10px] uppercase text-zinc-400">
+                                One-time
+                              </div>
+                              <div
+                                className={`mt-2 w-5 h-5 rounded ml-auto border flex items-center justify-center ${
+                                  active
+                                    ? "bg-amber-400 border-amber-400 text-black"
+                                    : "border-white/25"
+                                }`}
+                              >
+                                {active && <Check className="w-3.5 h-3.5" />}
+                              </div>
                             </div>
-                            <div className="font-mono text-[10px] uppercase text-zinc-400">
-                              One-time
-                            </div>
-                            <div
-                              className={`mt-2 w-5 h-5 rounded ml-auto border flex items-center justify-center ${
-                                active
-                                  ? "bg-amber-400 border-amber-400 text-black"
-                                  : "border-white/25"
-                              }`}
-                            >
-                              {active && <Check className="w-3.5 h-3.5" />}
-                            </div>
-                          </div>
-                        </button>
-                      );
-                    })}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
+                )}
 
                 {/* Optional Monthly Growth Add-Ons */}
-                <div>
-                  <div className="font-mono text-xs uppercase tracking-[0.22em] text-pink-400 mb-3">
-                    Optional Monthly Growth Add-Ons
-                  </div>
-                  <div className="space-y-3">
-                    {MONTHLY_ADDONS.map((addon) => {
-                      const Icon = addon.icon;
-                      const active = selectedIds.includes(addon.id);
-                      return (
-                        <button
-                          key={addon.id}
-                          type="button"
-                          onClick={() => toggle(addon.id)}
-                          className={`w-full p-4 rounded-2xl border text-left transition-all flex items-start justify-between gap-4 ${
-                            active
-                              ? "bg-emerald-500/10 border-emerald-400/70"
-                              : "bg-white/[0.02] border-white/10 hover:border-white/25"
-                          }`}
-                        >
-                          <div className="flex items-start gap-3">
-                            <div
-                              className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5"
-                              style={{
-                                backgroundColor: `${addon.accent}22`,
-                                color: addon.accent,
-                              }}
-                            >
-                              <Icon className="w-4 h-4" />
-                            </div>
-                            <div>
-                              <div className="font-bold text-sm sm:text-base text-white">
-                                {addon.label}
+                {monthlyAddons.length > 0 && (
+                  <div>
+                    <div className="font-mono text-xs uppercase tracking-[0.22em] text-pink-400 mb-3">
+                      Optional Monthly Growth Add-Ons
+                    </div>
+                    <div className="space-y-3">
+                      {monthlyAddons.map((addon) => {
+                        const key = getAddonKey(addon);
+                        const Icon = getAddonIcon(addon.icon);
+                        const active = selectedIds.includes(key);
+                        const accent = addon.accent || "#ec4899";
+                        return (
+                          <button
+                            key={addon._id || key}
+                            type="button"
+                            onClick={() => toggle(key)}
+                            className={`w-full p-4 rounded-2xl border text-left transition-all flex items-start justify-between gap-4 ${
+                              active
+                                ? "bg-emerald-500/10 border-emerald-400/70"
+                                : "bg-white/[0.02] border-white/10 hover:border-white/25"
+                            }`}
+                          >
+                            <div className="flex items-start gap-3">
+                              <div
+                                className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5"
+                                style={{
+                                  backgroundColor: `${accent}22`,
+                                  color: accent,
+                                }}
+                              >
+                                <Icon className="w-4 h-4" />
                               </div>
-                              <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
-                                {addon.note}
-                              </p>
+                              <div>
+                                <div className="font-bold text-sm sm:text-base text-white">
+                                  {addon.label}
+                                </div>
+                                {addon.note && (
+                                  <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
+                                    {addon.note}
+                                  </p>
+                                )}
+                              </div>
                             </div>
-                          </div>
-                          <div className="text-right shrink-0">
-                            <div className="font-mono text-sm font-bold text-emerald-300">
-                              +{formatINR(addon.price)}/mo
+                            <div className="text-right shrink-0">
+                              <div className="font-mono text-sm font-bold text-emerald-300">
+                                +{formatINR(addon.price)}/mo
+                              </div>
+                              <div className="font-mono text-[10px] uppercase text-zinc-400">
+                                Monthly
+                              </div>
+                              <div
+                                className={`mt-2 w-5 h-5 rounded ml-auto border flex items-center justify-center ${
+                                  active
+                                    ? "bg-emerald-400 border-emerald-400 text-black"
+                                    : "border-white/25"
+                                }`}
+                              >
+                                {active && <Check className="w-3.5 h-3.5" />}
+                              </div>
                             </div>
-                            <div className="font-mono text-[10px] uppercase text-zinc-400">
-                              Monthly
-                            </div>
-                            <div
-                              className={`mt-2 w-5 h-5 rounded ml-auto border flex items-center justify-center ${
-                                active
-                                  ? "bg-emerald-400 border-emerald-400 text-black"
-                                  : "border-white/25"
-                              }`}
-                            >
-                              {active && <Check className="w-3.5 h-3.5" />}
-                            </div>
-                          </div>
-                        </button>
-                      );
-                    })}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
 
               {/* RIGHT: Sticky Itemized Receipt */}
@@ -390,11 +361,11 @@ export default function PricingPage() {
                     One-Time Build Charges
                   </div>
                   <div className="flex justify-between text-zinc-200">
-                    <span>Frontend Website (Base)</span>
+                    <span>{baseLabel} (Base)</span>
                     <span className="font-mono">{formatINR(basePrice)}</span>
                   </div>
                   {pickedBuild.map((b) => (
-                    <div key={b.id} className="flex justify-between text-zinc-200">
+                    <div key={b._id || getAddonKey(b)} className="flex justify-between text-zinc-200">
                       <span>{b.label}</span>
                       <span className="font-mono">+{formatINR(b.price)}</span>
                     </div>
@@ -419,13 +390,13 @@ export default function PricingPage() {
                     Monthly Charges
                   </div>
                   <div className="flex justify-between text-zinc-200">
-                    <span>Website Maintenance (Fixed)</span>
+                    <span>{maintLabel} (Fixed)</span>
                     <span className="font-mono text-emerald-300">
                       {formatINR(fixedMaint)}/mo
                     </span>
                   </div>
                   {pickedMonthly.map((m) => (
-                    <div key={m.id} className="flex justify-between text-zinc-200">
+                    <div key={m._id || getAddonKey(m)} className="flex justify-between text-zinc-200">
                       <span>{m.label}</span>
                       <span className="font-mono text-emerald-300">
                         +{formatINR(m.price)}/mo

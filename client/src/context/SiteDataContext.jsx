@@ -3,6 +3,7 @@ import { apiRequest } from "../services/api";
 import {
   DEFAULT_SETTINGS,
   DEFAULT_PACKAGES,
+  DEFAULT_ADDONS,
   DEFAULT_SERVICES,
   DEFAULT_FAQS,
   DEFAULT_TESTIMONIALS,
@@ -15,6 +16,7 @@ export function SiteDataProvider({ children }) {
     settings: DEFAULT_SETTINGS,
     projects: [],
     packages: DEFAULT_PACKAGES,
+    addons: DEFAULT_ADDONS,
     services: DEFAULT_SERVICES,
     testimonials: DEFAULT_TESTIMONIALS,
     faqs: DEFAULT_FAQS,
@@ -32,6 +34,7 @@ export function SiteDataProvider({ children }) {
           Array.isArray(res.packages) && res.packages.length > 0
             ? res.packages
             : DEFAULT_PACKAGES,
+        addons: Array.isArray(res.addons) ? res.addons : DEFAULT_ADDONS,
         services:
           Array.isArray(res.services) && res.services.length > 0
             ? res.services

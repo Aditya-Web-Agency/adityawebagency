@@ -1,10 +1,13 @@
 import { Link } from "react-router-dom";
 import { ArrowUpRight, PhoneCall } from "lucide-react";
 import { useSiteData } from "../../context/SiteDataContext";
+import { formatINR } from "../../services/api";
 
 export default function CtaBanner() {
   const { settings } = useSiteData();
   const waNum = String(settings.whatsapp || "919476477956").replace(/[^0-9]/g, "");
+  const basePrice = Number(settings.startingPrice ?? 6500);
+  const fixedMaint = Number(settings.defaultMonthlyMaintenance ?? 199);
 
   return (
     <section className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 bg-[#070709] border-t border-white/[0.08]">
@@ -19,8 +22,8 @@ export default function CtaBanner() {
           </span>
         </h2>
         <p className="mt-4 text-sm sm:text-lg text-zinc-300 max-w-2xl mx-auto leading-relaxed">
-          Frontend starts at <strong className="text-white">₹6,500</strong> + fixed{" "}
-          <strong className="text-emerald-400">₹199/mo maintenance</strong>. Add server,
+          Frontend starts at <strong className="text-white">{formatINR(basePrice)}</strong> + fixed{" "}
+          <strong className="text-emerald-400">{formatINR(fixedMaint)}/mo maintenance</strong>. Add server,
           payments, one-time SEO, Google Profile, or Instagram handling anytime.
         </p>
 

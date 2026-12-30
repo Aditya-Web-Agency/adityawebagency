@@ -69,6 +69,7 @@ export default function AdminClients() {
     upiId: "adityaba.4403-1@oksbi",
     upiPayeeName: "Aditya Web Agency",
   });
+  const [agencySettings, setAgencySettings] = useState(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [filterMode, setFilterMode] = useState("All"); // All | Delivered | In Progress | Pending | GBP
@@ -113,6 +114,7 @@ export default function AdminClients() {
       setPackages(pRes.packages || []);
       setSalesReps((tRes?.members || []).filter((m) => m.role === "sales"));
       if (sRes?.settings) {
+        setAgencySettings(sRes.settings);
         setUpiSettings({
           upiId: sRes.settings.upiId || "adityaba.4403-1@oksbi",
           upiPayeeName:
@@ -773,20 +775,30 @@ export default function AdminClients() {
                       />
                     </div>
                     <div className="flex flex-wrap gap-1">
-                      {[6500, 8000, 10000, 11500, 14500, 16000].map((amt) => (
-                        <button
-                          key={amt}
-                          type="button"
-                          onClick={() => setForm({ ...form, projectAmount: amt })}
-                          className={`px-2 py-0.5 rounded-md font-mono text-[10px] border transition-colors ${
-                            Number(form.projectAmount) === amt
-                              ? "bg-amber-400 text-black border-amber-400 font-bold"
-                              : "bg-white/[0.03] text-zinc-400 border-white/10 hover:text-white"
-                          }`}
-                        >
-                          ₹{amt >= 1000 ? `${amt / 1000}k` : amt}
-                        </button>
-                      ))}
+                      {Array.from(
+                        new Set([
+                          Number(agencySettings?.startingPrice ?? 6500),
+                          ...packages.map((p) => Number(p.startingPrice || 0)).filter(Boolean),
+                          8000,
+                          10000,
+                        ])
+                      )
+                        .sort((a, b) => a - b)
+                        .slice(0, 6)
+                        .map((amt) => (
+                          <button
+                            key={amt}
+                            type="button"
+                            onClick={() => setForm({ ...form, projectAmount: amt })}
+                            className={`px-2 py-0.5 rounded-md font-mono text-[10px] border transition-colors ${
+                              Number(form.projectAmount) === amt
+                                ? "bg-amber-400 text-black border-amber-400 font-bold"
+                                : "bg-white/[0.03] text-zinc-400 border-white/10 hover:text-white"
+                            }`}
+                          >
+                            {formatINR(amt)}
+                          </button>
+                        ))}
                     </div>
                   </div>
 
@@ -906,25 +918,32 @@ export default function AdminClients() {
                       />
                     </div>
                     <div className="flex flex-wrap gap-1">
-                      {[
-                        { label: "Off", val: 0 },
-                        { label: "₹199", val: 199 },
-                        { label: "₹699", val: 699 },
-                        { label: "₹1,199", val: 1199 },
-                      ].map((r) => (
-                        <button
-                          key={r.label}
-                          type="button"
-                          onClick={() => setForm({ ...form, monthlyFee: r.val })}
-                          className={`flex-1 py-0.5 rounded-md font-mono text-[10px] border transition-colors ${
-                            Number(form.monthlyFee) === r.val
-                              ? "bg-emerald-400 text-black border-emerald-400 font-bold"
-                              : "bg-white/[0.03] text-zinc-400 border-white/10 hover:text-white"
-                          }`}
-                        >
-                          {r.label}
-                        </button>
-                      ))}
+                      {(Array.isArray(agencySettings?.monthlyRentalPresets) &&
+                      agencySettings.monthlyRentalPresets.length > 0
+                        ? agencySettings.monthlyRentalPresets
+                        : [
+                            { label: "Off", amount: 0 },
+                            { label: "Care", amount: Number(agencySettings?.defaultMonthlyMaintenance ?? 199) },
+                            { label: "Care + Maps", amount: 699 },
+                            { label: "Full Growth", amount: 1699 },
+                          ]
+                      ).map((r, i) => {
+                        const val = Number(r.amount ?? r.val ?? 0);
+                        return (
+                          <button
+                            key={`${r.label}-${val}-${i}`}
+                            type="button"
+                            onClick={() => setForm({ ...form, monthlyFee: val })}
+                            className={`flex-1 min-w-[54px] py-0.5 px-1.5 rounded-md font-mono text-[10px] border transition-colors ${
+                              Number(form.monthlyFee) === val
+                                ? "bg-emerald-400 text-black border-emerald-400 font-bold"
+                                : "bg-white/[0.03] text-zinc-400 border-white/10 hover:text-white"
+                            }`}
+                          >
+                            {val === 0 ? r.label || "Off" : `₹${val}`}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>

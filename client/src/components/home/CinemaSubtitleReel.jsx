@@ -1,59 +1,41 @@
 import { Link } from "react-router-dom";
-import { ArrowUpRight, Monitor, Server, CreditCard, Search, MapPin, Instagram } from "lucide-react";
+import { ArrowUpRight, Monitor } from "lucide-react";
 import { SubtitleHeader, Reveal } from "../animations/SubtitleReveal";
-
-const RATE_CARD = [
-  {
-    icon: Monitor,
-    label: "Frontend Website",
-    price: "₹6,500",
-    term: "One-time base",
-    desc: "Fast, mobile-first multi-page React site with gallery, services, menu & WhatsApp.",
-    accent: "#f59e0b",
-  },
-  {
-    icon: Server,
-    label: "Server / Management",
-    price: "+₹5,000",
-    term: "One-time add-on",
-    desc: "Restaurant booking, turf slots, gym membership cards, tuition centre & admin panel.",
-    accent: "#38bdf8",
-  },
-  {
-    icon: CreditCard,
-    label: "Payment Gateway",
-    price: "+₹3,000",
-    term: "One-time add-on",
-    desc: "Online UPI, cards & netbanking via Razorpay / PhonePe checkout.",
-    accent: "#10b981",
-  },
-  {
-    icon: Search,
-    label: "On-Site SEO Setup",
-    price: "₹1,500",
-    term: "One-time (NOT monthly)",
-    desc: "Meta tags, schema markup, sitemap.xml, Search Console indexing & speed tuning.",
-    accent: "#22d3ee",
-  },
-  {
-    icon: MapPin,
-    label: "Google Business Profile",
-    price: "₹500/mo",
-    term: "Optional monthly",
-    desc: "Maps ranking care, weekly posts, photos, Q&A & review reply support.",
-    accent: "#f97316",
-  },
-  {
-    icon: Instagram,
-    label: "Instagram Handling",
-    price: "₹1,000/mo",
-    term: "22 images + 2 reels",
-    desc: "Monthly content, captions, hashtags & consistent posting for your brand.",
-    accent: "#ec4899",
-  },
-];
+import { useSiteData } from "../../context/SiteDataContext";
+import { formatINR } from "../../services/api";
+import { getAddonIcon } from "../../utils/pricingHelpers";
 
 export default function CinemaSubtitleReel() {
+  const { settings, addons } = useSiteData();
+  const basePrice = Number(settings.startingPrice ?? 6500);
+  const fixedMaint = Number(settings.defaultMonthlyMaintenance ?? 199);
+
+  const cards = [
+    {
+      icon: Monitor,
+      label: settings.baseFrontendLabel || "Frontend Website",
+      price: formatINR(basePrice),
+      term: "One-time base",
+      desc:
+        settings.baseFrontendNote ||
+        "Fast, mobile-first multi-page React site with gallery, services, menu & WhatsApp.",
+      accent: "#f59e0b",
+    },
+    ...(addons || [])
+      .filter((a) => a.active !== false)
+      .map((a) => ({
+        icon: getAddonIcon(a.icon),
+        label: a.label,
+        price:
+          a.kind === "monthly"
+            ? `${formatINR(a.price)}/mo`
+            : `+${formatINR(a.price)}`,
+        term: a.kind === "monthly" ? "Optional monthly" : "One-time add-on",
+        desc: a.note || "",
+        accent: a.accent || (a.kind === "monthly" ? "#10b981" : "#38bdf8"),
+      })),
+  ];
+
   return (
     <section
       aria-label="Clear Rate Card Overview"
@@ -65,7 +47,11 @@ export default function CinemaSubtitleReel() {
             eyebrow="TRANSPARENT RATE CARD"
             title="Know Every Single Cost"
             accentWord="Upfront."
-            subtitle="Every website starts at ₹6,500 frontend + fixed ₹199/month maintenance. Pick only the extra modules your business actually needs."
+            subtitle={`Every website starts at ${formatINR(
+              basePrice
+            )} frontend + fixed ${formatINR(
+              fixedMaint
+            )}/month maintenance. Pick only the extra modules your business actually needs.`}
           />
           <Link
             to="/pricing"
@@ -76,7 +62,7 @@ export default function CinemaSubtitleReel() {
         </div>
 
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {RATE_CARD.map((item, idx) => {
+          {cards.map((item, idx) => {
             const Icon = item.icon;
             return (
               <Reveal key={item.label} delay={idx * 0.06}>

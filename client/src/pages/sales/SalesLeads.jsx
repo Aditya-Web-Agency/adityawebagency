@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { apiRequest, formatINR } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
+import { useSiteData } from "../../context/SiteDataContext";
 
 const STATUS_OPTIONS = [
   "All",
@@ -54,16 +55,6 @@ const CATEGORIES = [
   "Other Business",
 ];
 
-const REQUIREMENT_MODULES = [
-  { id: "Frontend Website (₹6,500)", label: "Frontend Website (₹6,500)", price: 6500, kind: "once" },
-  { id: "Server / Booking / Management (+₹5,000)", label: "Server / Booking / Management (+₹5,000)", price: 5000, kind: "once" },
-  { id: "Payment Gateway (+₹3,000)", label: "Payment Gateway (+₹3,000)", price: 3000, kind: "once" },
-  { id: "On-Site SEO Setup (₹1,500 once)", label: "On-Site SEO Setup (₹1,500 once)", price: 1500, kind: "once" },
-  { id: "Fixed Care (₹199/mo)", label: "Fixed Care (₹199/mo)", price: 199, kind: "monthly" },
-  { id: "Google Business Profile (₹500/mo)", label: "Google Business Profile (₹500/mo)", price: 500, kind: "monthly" },
-  { id: "Instagram Handling 22+2 (₹1,000/mo)", label: "Instagram 22+2 (₹1,000/mo)", price: 1000, kind: "monthly" },
-];
-
 const ASSET_STATUSES = [
   "To be collected after advance",
   "Logo + Photos ready on WhatsApp",
@@ -81,7 +72,7 @@ const STATUS_STYLE = {
   Lost: "bg-red-500/15 text-red-300 border-red-400/30",
 };
 
-const EMPTY_FORM = {
+const BASE_EMPTY_FORM = {
   clientName: "",
   businessName: "",
   phone: "",
@@ -89,7 +80,7 @@ const EMPTY_FORM = {
   city: "Midnapore",
   businessCategory: "Cafe / Restaurant",
   packageName: "Frontend Website",
-  selectedModules: ["Frontend Website (₹6,500)", "Fixed Care (₹199/mo)"],
+  selectedModules: [],
   requirements: "",
   referenceLinks: "",
   assetsReady: "To be collected after advance",
@@ -104,35 +95,80 @@ const EMPTY_FORM = {
   callNotes: "",
 };
 
-function computeFromModules(modules) {
-  const once = REQUIREMENT_MODULES.filter(
-    (m) => m.kind === "once" && modules.includes(m.id)
-  ).reduce((s, m) => s + m.price, 0);
-  const monthly = REQUIREMENT_MODULES.filter(
-    (m) => m.kind === "monthly" && modules.includes(m.id)
-  ).reduce((s, m) => s + m.price, 0);
-
-  const hasS = modules.includes("Server / Booking / Management (+₹5,000)");
-  const hasG = modules.includes("Payment Gateway (+₹3,000)");
-  const hasSeo = modules.includes("On-Site SEO Setup (₹1,500 once)");
-  let packageName = "Frontend Website";
-  if (hasS && hasG && hasSeo) packageName = "Complete Suite + On-Site SEO";
-  else if (hasS && hasG) packageName = "Server + Payment Gateway";
-  else if (hasS) packageName = "Frontend + Server System";
-
-  return {
-    once: once || 6500,
-    monthly,
-    gbpIncluded: modules.includes("Google Business Profile (₹500/mo)"),
-    packageName,
-  };
-}
-
 export default function SalesLeads() {
   const { user } = useAuth();
+  const { settings, addons } = useSiteData();
   const [params] = useSearchParams();
   const [leads, setLeads] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  const baseFrontend = Number(settings.startingPrice ?? 6500);
+  const fixedMaint = Number(settings.defaultMonthlyMaintenance ?? 199);
+  const baseLabel = settings.baseFrontendLabel || "Frontend Website";
+  const maintLabel = settings.baseMaintenanceLabel || "Fixed Care";
+
+  const requirementModules = useMemo(() => {
+    const baseId = `${baseLabel} (${formatINR(baseFrontend)})`;
+    const maintId = `${maintLabel} (${formatINR(fixedMaint)}/mo)`;
+    const addonMods = (addons || [])
+      .filter((a) => a.active !== false)
+      .map((a) => {
+        const shortName = a.label.split("(")[0].trim();
+        const tag =
+          a.kind === "monthly" ? `(${formatINR(a.price)}/mo)` : `(+${formatINR(a.price)})`;
+        return {
+          id: `${shortName} ${tag}`,
+          slug: a.slug || a._id,
+          label: `${shortName} ${tag}`,
+          price: Number(a.price || 0),
+          kind: a.kind === "monthly" ? "monthly" : "once",
+        };
+      });
+    return [
+      { id: baseId, slug: "base", label: baseId, price: baseFrontend, kind: "once" },
+      ...addonMods.filter((m) => m.kind === "once"),
+      { id: maintId, slug: "maint", label: maintId, price: fixedMaint, kind: "monthly" },
+      ...addonMods.filter((m) => m.kind === "monthly"),
+    ];
+  }, [addons, baseFrontend, fixedMaint, baseLabel, maintLabel]);
+
+  const computeFromModules = useCallback(
+    (modules) => {
+      const picked = requirementModules.filter((m) => modules.includes(m.id));
+      const once = picked
+        .filter((m) => m.kind === "once")
+        .reduce((s, m) => s + m.price, 0);
+      const monthly = picked
+        .filter((m) => m.kind === "monthly")
+        .reduce((s, m) => s + m.price, 0);
+
+      const slugs = picked.map((m) => (m.slug || "").toLowerCase());
+      const hasS = slugs.includes("server");
+      const hasG = slugs.includes("gateway");
+      const hasSeo = slugs.includes("seo");
+      let packageName = baseLabel;
+      if (hasS && hasG && hasSeo) packageName = "Complete Suite + On-Site SEO";
+      else if (hasS && hasG) packageName = "Server + Payment Gateway";
+      else if (hasS) packageName = "Frontend + Server System";
+      else if (picked.some((m) => m.slug !== "base" && m.slug !== "maint")) {
+        packageName = "Custom Requirement";
+      }
+
+      const gbpIncluded = picked.some(
+        (m) =>
+          (m.slug || "").toLowerCase().includes("gbp") ||
+          m.label.toLowerCase().includes("google")
+      );
+
+      return {
+        once: once || baseFrontend,
+        monthly,
+        gbpIncluded,
+        packageName,
+      };
+    },
+    [requirementModules, baseFrontend, baseLabel]
+  );
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [copiedKey, setCopiedKey] = useState("");
@@ -142,7 +178,7 @@ export default function SalesLeads() {
   // Modal mode: null | "create" | "edit" | "handoff"
   const [modalMode, setModalMode] = useState(null);
   const [editingLead, setEditingLead] = useState(null);
-  const [form, setForm] = useState(EMPTY_FORM);
+  const [form, setForm] = useState(BASE_EMPTY_FORM);
   const [saving, setSaving] = useState(false);
 
   const flash = (msg) => {
@@ -194,13 +230,25 @@ export default function SalesLeads() {
   const today = new Date().toISOString().slice(0, 10);
 
   const openCreate = () => {
+    const defaultIds = requirementModules
+      .filter((m) => m.slug === "base" || m.slug === "maint")
+      .map((m) => m.id);
     setEditingLead(null);
-    setForm(EMPTY_FORM);
+    setForm({
+      ...BASE_EMPTY_FORM,
+      packageName: baseLabel,
+      selectedModules: defaultIds,
+      dealAmount: baseFrontend,
+      monthlyFee: fixedMaint,
+    });
     setError("");
     setModalMode("create");
   };
 
   const openEdit = (lead, mode = "edit") => {
+    const fallbackIds = requirementModules
+      .filter((m) => m.slug === "base" || m.slug === "maint")
+      .map((m) => m.id);
     setEditingLead(lead);
     setForm({
       clientName: lead.clientName || "",
@@ -209,18 +257,18 @@ export default function SalesLeads() {
       email: lead.email || "",
       city: lead.city || "Midnapore",
       businessCategory: lead.businessCategory || "Cafe / Restaurant",
-      packageName: lead.packageName || "Frontend Website",
+      packageName: lead.packageName || baseLabel,
       selectedModules:
         Array.isArray(lead.selectedModules) && lead.selectedModules.length > 0
           ? lead.selectedModules
-          : ["Frontend Website (₹6,500)", "Fixed Care (₹199/mo)"],
+          : fallbackIds,
       requirements: lead.requirements || "",
       referenceLinks: lead.referenceLinks || "",
       assetsReady: lead.assetsReady || "To be collected after advance",
       expectedTimeline: lead.expectedTimeline || "7–10 Days",
-      dealAmount: Number(lead.dealAmount ?? 6500),
+      dealAmount: Number(lead.dealAmount ?? baseFrontend),
       advanceAmount: Number(lead.advanceAmount ?? 0),
-      monthlyFee: Number(lead.monthlyFee ?? 199),
+      monthlyFee: Number(lead.monthlyFee ?? fixedMaint),
       gbpIncluded: Boolean(lead.gbpIncluded),
       paymentMethod: lead.paymentMethod || "UPI",
       status: lead.status || "New Lead",
@@ -710,7 +758,7 @@ ${lead.requirements ? `• Scope: ${lead.requirements}` : ""}
                     Select Modules Client Wants (Auto-Calculates Price)
                   </label>
                   <div className="flex flex-wrap gap-1.5">
-                    {REQUIREMENT_MODULES.map((mod) => {
+                    {requirementModules.map((mod) => {
                       const active = form.selectedModules.includes(mod.id);
                       return (
                         <button

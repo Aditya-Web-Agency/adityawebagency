@@ -12,10 +12,6 @@ import {
   ChevronDown,
   Check,
   Sparkles,
-  Server,
-  CreditCard,
-  Search,
-  Instagram,
   Briefcase,
   Globe,
 } from "lucide-react";
@@ -24,12 +20,12 @@ import PageTransition from "../components/animations/PageTransition";
 import CinemaMasthead from "../components/animations/CinemaMasthead";
 import { useSiteData } from "../context/SiteDataContext";
 import { apiRequest, formatINR } from "../services/api";
+import { getAddonIcon, computePresetTotals } from "../utils/pricingHelpers";
 
 const BUSINESS_TYPES = [
   {
     id: "showcase",
     label: "Cafe / Shop / Salon",
-    hint: "Best fit: Frontend ₹6,500",
     packageMatch: "Frontend Website",
     serviceMatch: "Frontend Website Build",
     addons: [],
@@ -37,7 +33,6 @@ const BUSINESS_TYPES = [
   {
     id: "management",
     label: "Gym / Tuition / Clinic",
-    hint: "Best fit: Frontend + Server ₹11,500",
     packageMatch: "Frontend + Server System",
     serviceMatch: "Server, Booking & Management Systems",
     addons: ["server"],
@@ -45,7 +40,6 @@ const BUSINESS_TYPES = [
   {
     id: "booking_pay",
     label: "Turf / Restaurant / Store",
-    hint: "Best fit: Server + Gateway ₹14,500",
     packageMatch: "Server + Payment Gateway",
     serviceMatch: "Payment Gateway Integration",
     addons: ["server", "gateway"],
@@ -53,7 +47,6 @@ const BUSINESS_TYPES = [
   {
     id: "growth_suite",
     label: "Complete Suite + SEO",
-    hint: "All-in-One ₹16,000 once",
     packageMatch: "Complete Suite + On-Site SEO",
     serviceMatch: "On-Site SEO Setup",
     addons: ["server", "gateway", "seo"],
@@ -61,7 +54,6 @@ const BUSINESS_TYPES = [
   {
     id: "marketing_only",
     label: "Maps SEO / Instagram",
-    hint: "Site + ₹500–₹1,500/mo growth",
     packageMatch: "Frontend Website",
     serviceMatch: "Google Business Profile Management",
     addons: ["gbp", "instagram"],
@@ -76,14 +68,6 @@ const BUSINESS_TYPES = [
   },
 ];
 
-const EXTRA_MODULES = [
-  { id: "server", label: "Booking / Server / Admin", tag: "+₹5,000", price: 5000, kind: "once", icon: Server },
-  { id: "gateway", label: "Payment Gateway / UPI", tag: "+₹3,000", price: 3000, kind: "once", icon: CreditCard },
-  { id: "seo", label: "On-Site SEO (One-Time)", tag: "+₹1,500", price: 1500, kind: "once", icon: Search },
-  { id: "gbp", label: "Google Maps Profile", tag: "+₹500/mo", price: 500, kind: "monthly", icon: MapPin },
-  { id: "instagram", label: "Instagram (22 Posts + 2 Reels)", tag: "+₹1,000/mo", price: 1000, kind: "monthly", icon: Instagram },
-];
-
 const PACKAGE_ADDON_MAP = {
   "Frontend Website": [],
   "Frontend + Server System": ["server"],
@@ -93,14 +77,19 @@ const PACKAGE_ADDON_MAP = {
 
 const QUICK_CITIES = ["Midnapore", "Kharagpur", "Kolkata", "Howrah", "Pan-India"];
 
-function detectAddonsFromParam(text = "") {
+function detectAddonsFromParam(text = "", availableAddons = []) {
   const lower = String(text).toLowerCase();
   const found = [];
-  if (lower.includes("server")) found.push("server");
-  if (lower.includes("gateway") || lower.includes("payment")) found.push("gateway");
-  if (lower.includes("seo")) found.push("seo");
-  if (lower.includes("google") || lower.includes("gbp") || lower.includes("profile")) found.push("gbp");
-  if (lower.includes("instagram") || lower.includes("social")) found.push("instagram");
+  for (const addon of availableAddons) {
+    const slug = (addon.slug || addon._id || "").toLowerCase();
+    const labelFirst = String(addon.label || "").toLowerCase().split(" ")[0];
+    if ((slug && lower.includes(slug)) || (labelFirst && lower.includes(labelFirst))) {
+      found.push(addon.slug || addon._id);
+    }
+  }
+  if (lower.includes("payment") && !found.includes("gateway")) found.push("gateway");
+  if (lower.includes("google") && !found.includes("gbp")) found.push("gbp");
+  if (lower.includes("social") && !found.includes("instagram")) found.push("instagram");
   return found;
 }
 
@@ -130,11 +119,30 @@ function LiveISTClock() {
 }
 
 export default function ContactPage() {
-  const { settings, packages, services } = useSiteData();
+  const { settings, packages, services, addons } = useSiteData();
   const [params] = useSearchParams();
 
-  const baseFrontend = Number(settings.startingPrice || 6500);
-  const fixedMaint = Number(settings.defaultMonthlyMaintenance || 199);
+  const baseFrontend = Number(settings.startingPrice ?? 6500);
+  const fixedMaint = Number(settings.defaultMonthlyMaintenance ?? 199);
+
+  const extraModules = useMemo(
+    () =>
+      (addons || [])
+        .filter((a) => a.active !== false)
+        .map((a) => ({
+          id: a.slug || a._id,
+          label: a.label.split("(")[0].trim(),
+          fullLabel: a.label,
+          tag:
+            a.kind === "monthly"
+              ? `+${formatINR(a.price)}/mo`
+              : `+${formatINR(a.price)}`,
+          price: Number(a.price || 0),
+          kind: a.kind === "monthly" ? "monthly" : "once",
+          icon: getAddonIcon(a.icon),
+        })),
+    [addons]
+  );
 
   const packageOptions = useMemo(() => {
     const live = (packages || []).map((p) => ({
@@ -183,22 +191,29 @@ export default function ContactPage() {
 
   const initialAddons =
     PACKAGE_ADDON_MAP[initialMatchPkg] ||
-    detectAddonsFromParam(`${paramPackage} ${paramService}`);
+    detectAddonsFromParam(`${paramPackage} ${paramService}`, addons);
 
-  const formatEstimate = (addons, pkgName) => {
-    if (pkgName === "Custom Requirement" && addons.length === 0) return "";
+  const formatEstimate = (pickedKeys, pkgName) => {
+    if (pkgName === "Custom Requirement" && pickedKeys.length === 0) return "";
+    const matchedPkgObj = packageOptions.find((p) => p.name === pkgName);
+    if (
+      matchedPkgObj &&
+      matchedPkgObj.price > 0 &&
+      pickedKeys.length === 0 &&
+      pkgName !== "Frontend Website"
+    ) {
+      return `${formatINR(matchedPkgObj.price)} once + ${formatINR(matchedPkgObj.maint)}/mo`;
+    }
     const once =
       baseFrontend +
-      EXTRA_MODULES.filter((m) => m.kind === "once" && addons.includes(m.id)).reduce(
-        (s, m) => s + m.price,
-        0
-      );
+      extraModules
+        .filter((m) => m.kind === "once" && pickedKeys.includes(m.id))
+        .reduce((s, m) => s + m.price, 0);
     const mo =
       fixedMaint +
-      EXTRA_MODULES.filter((m) => m.kind === "monthly" && addons.includes(m.id)).reduce(
-        (s, m) => s + m.price,
-        0
-      );
+      extraModules
+        .filter((m) => m.kind === "monthly" && pickedKeys.includes(m.id))
+        .reduce((s, m) => s + m.price, 0);
     return `${formatINR(once)} once + ${formatINR(mo)}/mo`;
   };
 
@@ -266,15 +281,25 @@ export default function ContactPage() {
 
   const selectPackage = (pkg) => {
     const buildFromPkg = PACKAGE_ADDON_MAP[pkg.name];
-    const monthlyKept = selectedAddons.filter((id) => id === "gbp" || id === "instagram");
-    const nextAddons = buildFromPkg ? [...new Set([...buildFromPkg, ...monthlyKept])] : selectedAddons;
+    const monthlyKeys = extraModules.filter((m) => m.kind === "monthly").map((m) => m.id);
+    const monthlyKept = selectedAddons.filter((id) => monthlyKeys.includes(id));
+    const nextAddons = buildFromPkg ? [...new Set([...buildFromPkg, ...monthlyKept])] : [];
     setSelectedAddons(nextAddons);
     setPkgMenuOpen(false);
     setBudgetEdited(false);
+    const monthlyExtra = extraModules
+      .filter((m) => m.kind === "monthly" && monthlyKept.includes(m.id))
+      .reduce((s, m) => s + m.price, 0);
+    const calcBudget =
+      pkg.price > 0
+        ? `${formatINR(pkg.price)} once + ${formatINR(
+            Number(pkg.maint ?? fixedMaint) + monthlyExtra
+          )}/mo`
+        : formatEstimate(nextAddons, pkg.name);
     setForm((f) => ({
       ...f,
       packageInterest: pkg.name,
-      budget: formatEstimate(nextAddons, pkg.name),
+      budget: calcBudget,
     }));
   };
 
@@ -285,15 +310,21 @@ export default function ContactPage() {
     setSelectedAddons(next);
 
     // Smartly resolve matching package name from selected build modules
-    const hasS = next.includes("server");
-    const hasG = next.includes("gateway");
-    const hasSeo = next.includes("seo");
+    const onceKeys = extraModules.filter((m) => m.kind === "once").map((m) => m.id);
+    const pickedOnce = next.filter((x) => onceKeys.includes(x));
+    const hasS = pickedOnce.includes("server");
+    const hasG = pickedOnce.includes("gateway");
+    const hasSeo = pickedOnce.includes("seo");
     let matchedPkg = form.packageInterest;
-    if (hasS && hasG && hasSeo) matchedPkg = "Complete Suite + On-Site SEO";
-    else if (hasS && hasG && !hasSeo) matchedPkg = "Server + Payment Gateway";
-    else if (hasS && !hasG && !hasSeo) matchedPkg = "Frontend + Server System";
-    else if (!hasS && !hasG && !hasSeo) matchedPkg = "Frontend Website";
-    else matchedPkg = "Custom Requirement";
+    if (pickedOnce.length === 0) matchedPkg = "Frontend Website";
+    else if (pickedOnce.every((k) => ["server", "gateway", "seo"].includes(k))) {
+      if (hasS && hasG && hasSeo) matchedPkg = "Complete Suite + On-Site SEO";
+      else if (hasS && hasG && !hasSeo) matchedPkg = "Server + Payment Gateway";
+      else if (hasS && !hasG && !hasSeo) matchedPkg = "Frontend + Server System";
+      else matchedPkg = "Custom Requirement";
+    } else {
+      matchedPkg = "Custom Requirement";
+    }
 
     setForm((f) => ({
       ...f,
@@ -308,7 +339,8 @@ export default function ContactPage() {
   const activeServiceObj =
     serviceOptions.find((s) => s.title === form.serviceInterest) || serviceOptions[0];
 
-  const addonSummaryText = EXTRA_MODULES.filter((m) => selectedAddons.includes(m.id))
+  const addonSummaryText = extraModules
+    .filter((m) => selectedAddons.includes(m.id))
     .map((m) => m.label)
     .join(", ");
 
@@ -383,8 +415,14 @@ export default function ContactPage() {
   return (
     <PageTransition>
       <SeoHead
-        title="Contact & Book Website — Midnapore, West Bengal & India | Aditya Web Agency"
-        description="Book a hand-coded website starting ₹6,500 + ₹199/mo fixed care from Aditya Web Agency (adityawebagency.in). Call or WhatsApp +91 9476477956 in Midnapore, West Bengal & Pan-India."
+        title={`Contact & Book Website — Midnapore, West Bengal & India | ${
+          settings.agencyName || "Aditya Web Agency"
+        }`}
+        description={`Book a hand-coded website starting ${formatINR(baseFrontend)} + ${formatINR(
+          fixedMaint
+        )}/mo fixed care from Aditya Web Agency (adityawebagency.in). Call or WhatsApp ${
+          settings.phone || "+91 9476477956"
+        } in Midnapore, West Bengal & Pan-India.`}
         path="/contact"
         keywords="contact Aditya Web Agency, hire website developer Midnapore, WhatsApp web designer West Bengal, adityawebagency.in contact"
         schemas={contactSchema}
@@ -526,6 +564,12 @@ export default function ContactPage() {
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     {BUSINESS_TYPES.map((biz) => {
                       const active = selectedBiz === biz.id;
+                      const calc = computePresetTotals({ addonSlugs: biz.addons }, settings, addons);
+                      const hint =
+                        biz.hint ||
+                        (biz.id === "marketing_only"
+                          ? `Site + ${formatINR(calc.monthlyTotal)}/mo`
+                          : `Best fit: ${formatINR(calc.oneTimeTotal)}`);
                       return (
                         <button
                           key={biz.id}
@@ -543,7 +587,7 @@ export default function ContactPage() {
                               active ? "text-amber-300" : "text-zinc-500"
                             }`}
                           >
-                            {biz.hint}
+                            {hint}
                           </div>
                         </button>
                       );
@@ -732,11 +776,11 @@ export default function ContactPage() {
                       Add / Remove Features (Auto-Updates Quote)
                     </span>
                     <span className="text-[11px] font-mono text-zinc-500">
-                      Base ₹{baseFrontend.toLocaleString("en-IN")} + ₹{fixedMaint}/mo
+                      Base {formatINR(baseFrontend)} + {formatINR(fixedMaint)}/mo
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {EXTRA_MODULES.map((mod) => {
+                    {extraModules.map((mod) => {
                       const Icon = mod.icon;
                       const active = selectedAddons.includes(mod.id);
                       return (

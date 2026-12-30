@@ -5,8 +5,16 @@ import { useSiteData } from "../../context/SiteDataContext";
 import { formatINR } from "../../services/api";
 
 export default function PricingPreview() {
-  const { packages, settings } = useSiteData();
+  const { packages, addons, settings } = useSiteData();
   const topPlans = packages.slice(0, 4);
+  const onceSummary = (addons || [])
+    .filter((a) => a.active !== false && a.kind !== "monthly")
+    .slice(0, 3)
+    .map((a) => `${a.label.split("(")[0].trim()} +${formatINR(a.price)} once`)
+    .join(" · ");
+  const monthlyAddons = (addons || []).filter(
+    (a) => a.active !== false && a.kind === "monthly"
+  );
 
   return (
     <section className="py-16 sm:py-24 bg-[#070709]">
@@ -15,10 +23,10 @@ export default function PricingPreview() {
           align="center"
           eyebrow="EXACT PRICING"
           title="Frontend From"
-          accentWord={`₹${Number(settings.startingPrice || 6500).toLocaleString("en-IN")}.`}
-          subtitle={`Add only what you need: Server +₹5,000 once · Payment Gateway +₹3,000 once · On-Site SEO ₹1,500 once (NOT monthly) · Fixed ₹${
-            settings.defaultMonthlyMaintenance || 199
-          }/mo maintenance.`}
+          accentWord={`${formatINR(settings.startingPrice ?? 6500)}.`}
+          subtitle={`${onceSummary ? `Add only what you need: ${onceSummary} · ` : ""}Fixed ${formatINR(
+            settings.defaultMonthlyMaintenance ?? 199
+          )}/mo maintenance.`}
           className="mb-12"
         />
 
@@ -91,13 +99,22 @@ export default function PricingPreview() {
               Fixed Maintenance &amp; Optional Growth Add-Ons
             </div>
             <h3 className="font-display text-2xl sm:text-3xl font-bold text-white">
-              ₹{settings.defaultMonthlyMaintenance || 199}/month keeps your site fast &amp; updated.
+              {formatINR(settings.defaultMonthlyMaintenance ?? 199)}/month keeps your site fast &amp; updated.
             </h3>
-            <p className="mt-2 text-sm sm:text-base text-zinc-300 leading-relaxed">
-              Need local visibility too? Add{" "}
-              <strong className="text-white">Google Business Profile (₹500/mo)</strong> and{" "}
-              <strong className="text-white">Instagram Handling (₹1,000/mo — 22 images + 2 reels)</strong>.
-            </p>
+            {monthlyAddons.length > 0 && (
+              <p className="mt-2 text-sm sm:text-base text-zinc-300 leading-relaxed">
+                Need growth &amp; outreach too? Add{" "}
+                {monthlyAddons.map((m, idx) => (
+                  <span key={m._id || m.slug}>
+                    {idx > 0 && (idx === monthlyAddons.length - 1 ? " and " : ", ")}
+                    <strong className="text-white">
+                      {m.label} ({formatINR(m.price)}/mo)
+                    </strong>
+                  </span>
+                ))}
+                .
+              </p>
+            )}
           </div>
           <Link
             to="/pricing"

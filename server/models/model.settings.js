@@ -14,7 +14,56 @@ const settingsSchema = new mongoose.Schema(
       default: "New Packages Live: Websites starting ₹6,500 + ₹199/mo full maintenance",
     },
     startingPrice: { type: Number, default: 6500 },
+    baseFrontendLabel: { type: String, default: "Frontend Website" },
+    baseFrontendNote: {
+      type: String,
+      default: "Fast, mobile-first multi-page React site with gallery, services, menu & WhatsApp.",
+    },
     defaultMonthlyMaintenance: { type: Number, default: 199 },
+    baseMaintenanceLabel: { type: String, default: "Fixed Monthly Care" },
+    baseMaintenanceNote: {
+      type: String,
+      default: "Required fixed monthly care: hosting uptime, SSL, minor text/photo edits & support.",
+    },
+    monthlyRentalPresets: {
+      type: Array,
+      default: [
+        { label: "Off", amount: 0 },
+        { label: "Care Only", amount: 199 },
+        { label: "Care + Maps", amount: 699 },
+        { label: "Care + Insta", amount: 1199 },
+        { label: "Full Growth", amount: 1699 },
+      ],
+    },
+    pricingPresets: {
+      type: Array,
+      default: [
+        {
+          title: "Cafe / Salon / Shop",
+          subtitle: "Frontend Only",
+          addonSlugs: [],
+          accent: "#f59e0b",
+        },
+        {
+          title: "Gym / Tuition / Restaurant Booking",
+          subtitle: "Frontend + Server",
+          addonSlugs: ["server"],
+          accent: "#38bdf8",
+        },
+        {
+          title: "Booking + Payments + On-Site SEO",
+          subtitle: "Complete Digital System",
+          addonSlugs: ["server", "gateway", "seo"],
+          accent: "#10b981",
+        },
+        {
+          title: "Frontend + Google + Instagram",
+          subtitle: "Full Local Visibility",
+          addonSlugs: ["gbp", "instagram"],
+          accent: "#ec4899",
+        },
+      ],
+    },
     defaultCommissionRate: { type: Number, default: 15 },
     defaultCommissionPartner: { type: String, default: "Sales Partner" },
     upiId: { type: String, default: "adityaba.4403-1@oksbi" },
@@ -77,7 +126,46 @@ export default createHybridModel("Settings", settingsSchema, () => ({
   tagline: "Cinematic Websites, Management & Local SEO",
   announcementText: "New Packages Live: Websites starting ₹6,500 + ₹199/mo full maintenance",
   startingPrice: 6500,
+  baseFrontendLabel: "Frontend Website",
+  baseFrontendNote:
+    "Fast, mobile-first multi-page React site with gallery, services, menu & WhatsApp.",
   defaultMonthlyMaintenance: 199,
+  baseMaintenanceLabel: "Fixed Monthly Care",
+  baseMaintenanceNote:
+    "Required fixed monthly care: hosting uptime, SSL, minor text/photo edits & support.",
+  monthlyRentalPresets: [
+    { label: "Off", amount: 0 },
+    { label: "Care Only", amount: 199 },
+    { label: "Care + Maps", amount: 699 },
+    { label: "Care + Insta", amount: 1199 },
+    { label: "Full Growth", amount: 1699 },
+  ],
+  pricingPresets: [
+    {
+      title: "Cafe / Salon / Shop",
+      subtitle: "Frontend Only",
+      addonSlugs: [],
+      accent: "#f59e0b",
+    },
+    {
+      title: "Gym / Tuition / Restaurant Booking",
+      subtitle: "Frontend + Server",
+      addonSlugs: ["server"],
+      accent: "#38bdf8",
+    },
+    {
+      title: "Booking + Payments + On-Site SEO",
+      subtitle: "Complete Digital System",
+      addonSlugs: ["server", "gateway", "seo"],
+      accent: "#10b981",
+    },
+    {
+      title: "Frontend + Google + Instagram",
+      subtitle: "Full Local Visibility",
+      addonSlugs: ["gbp", "instagram"],
+      accent: "#ec4899",
+    },
+  ],
   defaultCommissionRate: 15,
   defaultCommissionPartner: "Sales Partner",
   upiId: "adityaba.4403-1@oksbi",

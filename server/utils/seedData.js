@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import User from "../models/model.user.js";
 import Project from "../models/model.project.js";
 import Package from "../models/model.package.js";
+import Addon from "../models/model.addon.js";
 import Service from "../models/model.service.js";
 import Testimonial from "../models/model.testimonial.js";
 import Faq from "../models/model.faq.js";
@@ -783,6 +784,64 @@ const INITIAL_TECH_STACK = [
   { name: "Local SEO", category: "Marketing", color: "#84cc16", isPermanent: true },
 ];
 
+const INITIAL_ADDONS = [
+  {
+    slug: "server",
+    label: "Server / Backend & Management System",
+    kind: "once",
+    price: 5000,
+    icon: "Server",
+    accent: "#38bdf8",
+    order: 1,
+    active: true,
+    note: "Required for live data: restaurant booking, turf booking, gym membership cards, tuition centre management, or admin panel.",
+  },
+  {
+    slug: "gateway",
+    label: "Payment Gateway Integration",
+    kind: "once",
+    price: 3000,
+    icon: "CreditCard",
+    accent: "#10b981",
+    order: 2,
+    active: true,
+    note: "Accept online UPI, cards & netbanking (Razorpay / PhonePe / online checkout).",
+  },
+  {
+    slug: "seo",
+    label: "On-Site SEO Setup (One-Time Only)",
+    kind: "once",
+    price: 1500,
+    icon: "Search",
+    accent: "#22d3ee",
+    order: 3,
+    active: true,
+    note: "Charged ONCE, NOT monthly — meta tags, JSON-LD schema, sitemap.xml, Search Console indexing & speed tuning.",
+  },
+  {
+    slug: "gbp",
+    label: "Google Business Profile Management",
+    kind: "monthly",
+    price: 500,
+    icon: "MapPin",
+    accent: "#f97316",
+    order: 4,
+    active: true,
+    note: "Google Maps optimization, weekly posts, photo uploads, Q&A & review reply support.",
+  },
+  {
+    slug: "instagram",
+    label: "Instagram / Social Media Handling",
+    kind: "monthly",
+    price: 1000,
+    icon: "Instagram",
+    accent: "#ec4899",
+    order: 5,
+    active: true,
+    note: "Includes 22 designed image posts + 2 reels published every month, with captions & hashtags.",
+  },
+];
+
 function getOffsetMonthDate(monthOffset, day = 5) {
   const d = new Date();
   d.setMonth(d.getMonth() + monthOffset);
@@ -825,11 +884,64 @@ export async function seedInitialData() {
     console.log(`[SEED] Created initial admin user: ${email}`);
   }
 
-  // 2. Site Settings
-  const settings = await Settings.findOne({ key: "agency_main" });
+  // 2. Site Settings (use .lean() so missing fields on older Atlas docs are actually patched)
+  const settings = await Settings.findOne({ key: "agency_main" }).lean();
   if (!settings) {
     await Settings.create({ key: "agency_main" });
     console.log("[SEED] Created default agency settings.");
+  } else {
+    const patch = {};
+    if (!settings.baseFrontendLabel) patch.baseFrontendLabel = "Frontend Website";
+    if (!settings.baseFrontendNote) {
+      patch.baseFrontendNote =
+        "Fast, mobile-first multi-page React site with gallery, services, menu & WhatsApp.";
+    }
+    if (!settings.baseMaintenanceLabel) patch.baseMaintenanceLabel = "Fixed Monthly Care";
+    if (!settings.baseMaintenanceNote) {
+      patch.baseMaintenanceNote =
+        "Required fixed monthly care: hosting uptime, SSL, minor text/photo edits & support.";
+    }
+    if (!Array.isArray(settings.monthlyRentalPresets) || settings.monthlyRentalPresets.length === 0) {
+      patch.monthlyRentalPresets = [
+        { label: "Off", amount: 0 },
+        { label: "Care Only", amount: 199 },
+        { label: "Care + Maps", amount: 699 },
+        { label: "Care + Insta", amount: 1199 },
+        { label: "Full Growth", amount: 1699 },
+      ];
+    }
+    if (!Array.isArray(settings.pricingPresets) || settings.pricingPresets.length === 0) {
+      patch.pricingPresets = [
+        {
+          title: "Cafe / Salon / Shop",
+          subtitle: "Frontend Only",
+          addonSlugs: [],
+          accent: "#f59e0b",
+        },
+        {
+          title: "Gym / Tuition / Restaurant Booking",
+          subtitle: "Frontend + Server",
+          addonSlugs: ["server"],
+          accent: "#38bdf8",
+        },
+        {
+          title: "Booking + Payments + On-Site SEO",
+          subtitle: "Complete Digital System",
+          addonSlugs: ["server", "gateway", "seo"],
+          accent: "#10b981",
+        },
+        {
+          title: "Frontend + Google + Instagram",
+          subtitle: "Full Local Visibility",
+          addonSlugs: ["gbp", "instagram"],
+          accent: "#ec4899",
+        },
+      ];
+    }
+    if (Object.keys(patch).length > 0) {
+      await Settings.findOneAndUpdate({ key: "agency_main" }, { $set: patch });
+      console.log("[SEED] Backfilled pricing & rental preset fields on existing Settings.");
+    }
   }
 
   // 3. Projects
@@ -842,6 +954,12 @@ export async function seedInitialData() {
   if ((await Package.countDocuments()) === 0) {
     await Package.insertMany(INITIAL_PACKAGES);
     console.log(`[SEED] Seeded ${INITIAL_PACKAGES.length} pricing packages.`);
+  }
+
+  // 4b. Customizable Add-ons (One-time build & monthly rentals)
+  if ((await Addon.countDocuments()) === 0) {
+    await Addon.insertMany(INITIAL_ADDONS);
+    console.log(`[SEED] Seeded ${INITIAL_ADDONS.length} customizable pricing & monthly add-ons.`);
   }
 
   // 5. Services

@@ -31,7 +31,7 @@ const OPERATIONS_MENU = [
 
 const CMS_MENU = [
   { to: "/admin/projects", label: "Portfolio Projects", icon: Briefcase },
-  { to: "/admin/packages", label: "Pricing Packages", icon: Package },
+  { to: "/admin/packages", label: "Pricing & Rentals", icon: Package },
   { to: "/admin/content", label: "Site Content", icon: FileText },
   { to: "/admin/settings", label: "Settings", icon: Settings },
 ];

@@ -15,37 +15,70 @@ import { useSiteData } from "../../context/SiteDataContext";
 
 const EASE = [0.22, 1, 0.36, 1];
 
-const SUBTITLE_LINES = [
-  { tag: "BASE BUILD", text: "Hand-coded React frontend website — ₹6,500 once." },
-  { tag: "SERVER", text: "Booking, gym membership cards or tuition system — +₹5,000 once." },
-  { tag: "SEO & PAY", text: "Payment Gateway +₹3,000 once · On-Site SEO ₹1,500 once (not monthly)." },
-  { tag: "MONTHLY", text: "Fixed ₹199/mo care · Google Profile ₹500/mo · Instagram ₹1,000/mo." },
-];
-
-const TICKER = [
-  "FRONTEND ₹6,500 ONCE",
-  "SERVER & ADMIN +₹5,000 ONCE",
-  "PAYMENT GATEWAY +₹3,000 ONCE",
-  "ON-SITE SEO ₹1,500 ONCE",
-  "FIXED MAINTENANCE ₹199/MO",
-  "GOOGLE PROFILE ₹500/MO",
-  "INSTAGRAM ₹1,000/MO (22 POSTS + 2 REELS)",
-  "IIT ROORKEE CERTIFIED",
-];
-
 export default function HeroSection() {
-  const { settings } = useSiteData();
+  const { settings, addons } = useSiteData();
   const [subIdx, setSubIdx] = useState(0);
   const waNum = String(settings.whatsapp || "919476477956").replace(/[^0-9]/g, "");
-  const basePrice = Number(settings.startingPrice || 6500);
-  const maint = Number(settings.defaultMonthlyMaintenance || 199);
+  const basePrice = Number(settings.startingPrice ?? 6500);
+  const maint = Number(settings.defaultMonthlyMaintenance ?? 199);
+
+  const activeAddons = (addons || []).filter((a) => a.active !== false);
+  const onceAddons = activeAddons.filter((a) => a.kind !== "monthly");
+  const monthlyAddons = activeAddons.filter((a) => a.kind === "monthly");
+
+  const subtitleLines = [
+    {
+      tag: "BASE BUILD",
+      text: `${settings.baseFrontendLabel || "Hand-coded React frontend website"} — ₹${basePrice.toLocaleString("en-IN")} once.`,
+    },
+    ...(onceAddons[0]
+      ? [
+          {
+            tag: "ADD-ON",
+            text: `${onceAddons[0].label} — +₹${Number(onceAddons[0].price).toLocaleString("en-IN")} once.`,
+          },
+        ]
+      : []),
+    ...(onceAddons.length > 1
+      ? [
+          {
+            tag: "MODULES",
+            text: onceAddons
+              .slice(1, 3)
+              .map((a) => `${a.label.split("(")[0].trim()} +₹${Number(a.price).toLocaleString("en-IN")} once`)
+              .join(" · "),
+          },
+        ]
+      : []),
+    {
+      tag: "MONTHLY",
+      text: [
+        `Fixed ₹${maint}/mo care`,
+        ...monthlyAddons.slice(0, 2).map((m) => `${m.label.split("/")[0].trim()} ₹${Number(m.price).toLocaleString("en-IN")}/mo`),
+      ].join(" · "),
+    },
+  ];
+
+  const tickerItems = [
+    `${(settings.baseFrontendLabel || "FRONTEND").toUpperCase()} ₹${basePrice.toLocaleString("en-IN")} ONCE`,
+    ...activeAddons.map(
+      (a) =>
+        `${a.label.split("(")[0].trim().toUpperCase()} ${
+          a.kind === "monthly"
+            ? `₹${Number(a.price).toLocaleString("en-IN")}/MO`
+            : `+₹${Number(a.price).toLocaleString("en-IN")} ONCE`
+        }`
+    ),
+    `FIXED MAINTENANCE ₹${maint}/MO`,
+    "IIT ROORKEE CERTIFIED",
+  ];
 
   useEffect(() => {
-    const id = setInterval(() => setSubIdx((i) => (i + 1) % SUBTITLE_LINES.length), 3200);
+    const id = setInterval(() => setSubIdx((i) => (i + 1) % subtitleLines.length), 3200);
     return () => clearInterval(id);
-  }, []);
+  }, [subtitleLines.length]);
 
-  const sub = SUBTITLE_LINES[subIdx];
+  const sub = subtitleLines[subIdx % subtitleLines.length];
 
   return (
     <section
@@ -133,7 +166,7 @@ export default function HeroSection() {
                 </AnimatePresence>
               </div>
               <div className="hidden sm:flex gap-1.5 shrink-0">
-                {SUBTITLE_LINES.map((_, i) => (
+                {subtitleLines.map((_, i) => (
                   <button
                     key={i}
                     type="button"
@@ -155,9 +188,10 @@ export default function HeroSection() {
               className="grid sm:grid-cols-2 gap-x-6 gap-y-2.5 text-sm text-zinc-200 w-fit sm:w-full max-w-2xl mx-auto lg:mx-0 text-left"
             >
               {[
-                `Frontend Website: ₹${basePrice.toLocaleString("en-IN")} once`,
-                `Server / Booking / Gym: +₹5,000 once`,
-                `On-Site SEO: ₹1,500 once (not monthly)`,
+                `${settings.baseFrontendLabel || "Frontend Website"}: ₹${basePrice.toLocaleString("en-IN")} once`,
+                ...onceAddons.slice(0, 2).map(
+                  (a) => `${a.label.split("(")[0].trim()}: +₹${Number(a.price).toLocaleString("en-IN")} once`
+                ),
                 `Fixed Maintenance: ₹${maint}/month`,
               ].map((line) => (
                 <div key={line} className="flex items-start gap-2">
@@ -275,7 +309,7 @@ export default function HeroSection() {
       {/* Ultra-lightweight GPU translate3d marquee ribbon */}
       <div className="border-t border-white/[0.08] bg-black/60 py-3 overflow-hidden">
         <div className="animate-marquee-smooth flex items-center gap-9">
-          {[...TICKER, ...TICKER].map((item, i) => (
+          {[...tickerItems, ...tickerItems].map((item, i) => (
             <span
               key={i}
               className="flex items-center gap-9 font-mono text-[11px] uppercase tracking-[0.22em] text-zinc-300 whitespace-nowrap"

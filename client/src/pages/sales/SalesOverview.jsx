@@ -16,34 +16,46 @@ import {
 } from "lucide-react";
 import { apiRequest, formatINR } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
-
-const RATE_CARD = [
-  { label: "Frontend Website (Base)", price: "₹6,500 once", note: "Mobile-first gallery, menu & WhatsApp" },
-  { label: "Server / Booking / Gym / Tuition", price: "+₹5,000 once", note: "Database, booking slots, member cards & admin" },
-  { label: "Payment Gateway (UPI/Card)", price: "+₹3,000 once", note: "Razorpay / PhonePe online payments" },
-  { label: "On-Site SEO Setup", price: "₹1,500 once", note: "One-time setup (NOT monthly)" },
-  { label: "Fixed Maintenance", price: "₹199 / mo", note: "Uptime, edits & technical care" },
-  { label: "Google Business Profile", price: "₹500 / mo", note: "Maps ranking, posts, photos & reviews" },
-  { label: "Instagram Handling", price: "₹1,000 / mo", note: "22 image posts + 2 reels per month" },
-];
-
-const QUICK_QUOTE_TEXT = `Aditya Web Agency — Pricing Summary:
-• Frontend Website: ₹6,500 (one-time)
-• Server / Booking / Management Add-on: +₹5,000 (one-time)
-• Payment Gateway: +₹3,000 (one-time)
-• On-Site SEO Setup: ₹1,500 (one-time)
-• Website Care & Maintenance: ₹199/month fixed
-• Google Maps Profile Care: ₹500/month (optional)
-• Instagram (22 posts + 2 reels): ₹1,000/month (optional)
-
-Portfolio: https://adityawebagency.in/works
-Calculator: https://adityawebagency.in/pricing`;
+import { useSiteData } from "../../context/SiteDataContext";
 
 export default function SalesOverview() {
   const { user } = useAuth();
+  const { settings, addons } = useSiteData();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
+
+  const baseFrontend = Number(settings.startingPrice ?? 6500);
+  const fixedMaint = Number(settings.defaultMonthlyMaintenance ?? 199);
+
+  const rateCard = [
+    {
+      label: settings.baseFrontendLabel || "Frontend Website (Base)",
+      price: `${formatINR(baseFrontend)} once`,
+      note: settings.baseFrontendNote || "Mobile-first gallery, menu & WhatsApp",
+    },
+    ...(addons || [])
+      .filter((a) => a.active !== false)
+      .map((a) => ({
+        label: a.label,
+        price:
+          a.kind === "monthly"
+            ? `${formatINR(a.price)} / mo`
+            : `+${formatINR(a.price)} once`,
+        note: a.note || (a.kind === "monthly" ? "Optional monthly rental" : "One-time module"),
+      })),
+    {
+      label: settings.baseMaintenanceLabel || "Fixed Maintenance",
+      price: `${formatINR(fixedMaint)} / mo`,
+      note: settings.baseMaintenanceNote || "Uptime, edits & technical care",
+    },
+  ];
+
+  const quickQuoteText = `${settings.agencyName || "Aditya Web Agency"} — Pricing Summary:
+${rateCard.map((item) => `• ${item.label}: ${item.price}`).join("\n")}
+
+Portfolio: https://adityawebagency.in/works
+Calculator: https://adityawebagency.in/pricing`;
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -61,7 +73,7 @@ export default function SalesOverview() {
 
   const copyRateCard = async () => {
     try {
-      await navigator.clipboard.writeText(QUICK_QUOTE_TEXT);
+      await navigator.clipboard.writeText(quickQuoteText);
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -299,7 +311,7 @@ export default function SalesOverview() {
             </div>
 
             <div className="space-y-2">
-              {RATE_CARD.map((item) => (
+              {rateCard.map((item) => (
                 <div
                   key={item.label}
                   className="p-2.5 rounded-xl bg-black/40 border border-white/[0.06] flex items-start justify-between gap-2"

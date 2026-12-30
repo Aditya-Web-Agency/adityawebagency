@@ -4,7 +4,24 @@ import BrandLogo from "./BrandLogo";
 import { useSiteData } from "../../context/SiteDataContext";
 
 export default function Footer() {
-  const { settings } = useSiteData();
+  const { settings, addons } = useSiteData();
+  const basePrice = Number(settings.startingPrice ?? 6500);
+  const fixedMaint = Number(settings.defaultMonthlyMaintenance ?? 199);
+  const dynamicCaps = [
+    { label: "Custom Websites", price: `₹${basePrice.toLocaleString("en-IN")}+`, to: "/services#website-development" },
+    { label: "Monthly Care", price: `₹${fixedMaint}/mo`, to: "/services#website-management" },
+    ...(addons || [])
+      .filter((a) => a.active !== false)
+      .slice(0, 4)
+      .map((a) => ({
+        label: a.label.split("(")[0].trim().slice(0, 18),
+        price:
+          a.kind === "monthly"
+            ? `₹${Number(a.price).toLocaleString("en-IN")}/mo`
+            : `+₹${Number(a.price).toLocaleString("en-IN")}`,
+        to: "/pricing",
+      })),
+  ];
   const phoneClean = String(settings.phone || "+91 9476477956").replace(/\s+/g, "");
   const contactEmail = String(settings.email || "contact@adityawebagency.in").trim();
   const waNum = String(settings.whatsapp || "919476477956").replace(/[^0-9]/g, "");
@@ -114,15 +131,8 @@ export default function Footer() {
               Capabilities
             </h3>
             <ul className="space-y-2.5 text-[13px] sm:text-sm text-zinc-300">
-              {[
-                { label: "Custom Websites", price: "₹6,500+", to: "/services#website-development" },
-                { label: "Monthly Care", price: "₹199/mo", to: "/services#website-management" },
-                { label: "On-Site SEO", price: "₹1,500 once", to: "/services#seo-optimization" },
-                { label: "Google Profile", price: "₹500/mo", to: "/services#google-business-profile" },
-                { label: "Instagram", price: "₹1,000/mo · 22+2", to: "/services#social-media-instagram" },
-                { label: "Server & Admin", price: "+₹5,000", to: "/services#dashboards-crm" },
-              ].map((cap) => (
-                <li key={cap.to}>
+              {dynamicCaps.map((cap, idx) => (
+                <li key={`${cap.label}-${idx}`}>
                   <Link
                     to={cap.to}
                     className="group flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-0.5 sm:gap-2 py-0.5 hover:text-amber-300 transition-colors"
