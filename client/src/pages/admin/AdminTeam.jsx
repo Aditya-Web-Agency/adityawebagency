@@ -15,20 +15,17 @@ import {
   Power,
   Eye,
   EyeOff,
+  XCircle,
 } from "lucide-react";
 import { apiRequest, formatINR } from "../../services/api";
+import VerifySalesModal, { generateTempPassword } from "../../components/admin/VerifySalesModal";
 
-function generatePassword() {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789@#";
-  let out = "";
-  for (let i = 0; i < 10; i++) {
-    out += chars[Math.floor(Math.random() * chars.length)];
-  }
-  return out;
-}
+const generatePassword = generateTempPassword;
 
 export default function AdminTeam() {
   const [members, setMembers] = useState([]);
+  const [pendingApps, setPendingApps] = useState([]);
+  const [verifyApp, setVerifyApp] = useState(null);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState("");
   const [error, setError] = useState("");
@@ -68,14 +65,32 @@ export default function AdminTeam() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await apiRequest("/team");
-      setMembers(res.members || []);
+      const [teamRes, appsRes] = await Promise.all([
+        apiRequest("/team"),
+        apiRequest("/inquiries?type=sales_agent").catch(() => ({ inquiries: [] })),
+      ]);
+      setMembers(teamRes.members || []);
+      setPendingApps(
+        (appsRes.inquiries || []).filter(
+          (i) => i.status !== "Verified" && i.status !== "Rejected"
+        )
+      );
     } catch (err) {
       setError(err.message);
     } finally {
       setLoading(false);
     }
   }, []);
+
+  const rejectApplication = async (app) => {
+    if (!window.confirm(`Reject sales agent request from "${app.name}"?`)) return;
+    await apiRequest(`/inquiries/${app._id}`, {
+      method: "PUT",
+      body: JSON.stringify({ status: "Rejected" }),
+    });
+    flash(`Rejected application from ${app.name}.`);
+    await load();
+  };
 
   useEffect(() => {
     load();
@@ -237,6 +252,60 @@ export default function AdminTeam() {
       {error && (
         <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-sm">
           {error}
+        </div>
+      )}
+
+      {/* Pending Sales Agent Applications Queue */}
+      {pendingApps.length > 0 && (
+        <div className="rounded-2xl bg-purple-500/[0.06] border border-purple-400/35 p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="font-mono text-xs uppercase tracking-[0.2em] text-purple-300 font-bold">
+              Pending Sales Agent Verification ({pendingApps.length})
+            </div>
+            <span className="text-[11px] font-mono text-zinc-400">
+              Submitted via /contact · 10% starting commission terms
+            </span>
+          </div>
+          <div className="grid xl:grid-cols-2 gap-3">
+            {pendingApps.map((app) => (
+              <div
+                key={app._id}
+                className="rounded-xl bg-[#101015] border border-white/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              >
+                <div className="space-y-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-bold text-sm text-white">{app.name}</span>
+                    <span className="px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 font-mono text-[10px] font-bold">
+                      {app.proposedCommissionRate ?? 10}% Start
+                    </span>
+                  </div>
+                  <div className="text-xs font-mono text-zinc-400 truncate">
+                    {app.email} · {app.phone}
+                  </div>
+                  <div className="text-[11px] text-zinc-400">
+                    {app.city} · {app.experience}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setVerifyApp(app)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold"
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5" /> Verify &amp; Create ID
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => rejectApplication(app)}
+                    className="p-2 rounded-xl text-zinc-400 hover:text-red-400 hover:bg-red-500/10"
+                    title="Reject"
+                  >
+                    <XCircle className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
@@ -635,6 +704,14 @@ export default function AdminTeam() {
           </div>
         </div>
       )}
+      <VerifySalesModal
+        application={verifyApp}
+        onClose={() => setVerifyApp(null)}
+        onVerified={(res) => {
+          flash(res.message);
+          load();
+        }}
+      />
     </div>
   );
 }

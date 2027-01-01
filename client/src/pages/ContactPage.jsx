@@ -14,10 +14,14 @@ import {
   Sparkles,
   Briefcase,
   Globe,
+  Calendar,
+  UserCheck,
 } from "lucide-react";
 import SeoHead from "../components/common/SeoHead";
 import PageTransition from "../components/animations/PageTransition";
 import CinemaMasthead from "../components/animations/CinemaMasthead";
+import ScheduleMeetingSection from "../components/contact/ScheduleMeetingSection";
+import BecomeSalesAgentSection from "../components/contact/BecomeSalesAgentSection";
 import { useSiteData } from "../context/SiteDataContext";
 import { apiRequest, formatINR } from "../services/api";
 import { getAddonIcon, computePresetTotals } from "../utils/pricingHelpers";
@@ -184,6 +188,21 @@ export default function ContactPage() {
   const paramPackage = params.get("package") || "";
   const paramService = params.get("service") || "";
   const paramBudget = params.get("budget") || "";
+  const paramSection = params.get("section") || "";
+
+  useEffect(() => {
+    const targetId =
+      paramSection === "meeting"
+        ? "schedule-meeting"
+        : paramSection === "sales-agent"
+        ? "become-sales-agent"
+        : "";
+    if (!targetId) return;
+    const t = setTimeout(() => {
+      document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth" });
+    }, 250);
+    return () => clearTimeout(t);
+  }, [paramSection]);
 
   const initialMatchPkg =
     packageOptions.find((p) => p.name.toLowerCase() === paramPackage.toLowerCase())?.name ||
@@ -429,14 +448,47 @@ export default function ContactPage() {
       />
 
       <CinemaMasthead
-        reel="REEL 06 // BOOKING DESK"
+        reel="REEL 06 // BOOKING & PARTNERSHIP DESK"
         title="Let’s Shoot Your"
         accentWord="Next Project."
-        subtitle="Pick your business goal in seconds or choose a custom plan — send directly to our agency desk or chat instantly on WhatsApp."
-        ringText="OPEN 24/7 · FAST REPLY · CALL NOW · "
+        subtitle="Send a project brief, schedule a call or face-to-face online meeting for your preferred date & time, or apply to become a 10% commission sales partner."
+        ringText="OPEN 24/7 · MEET OR CALL · EARN 10% · "
       />
 
-      <section className="py-16 sm:py-24 bg-[#030304]">
+      {/* Quick Jump Strip */}
+      <div className="bg-[#070709] border-b border-white/[0.08] py-4 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
+          <button
+            type="button"
+            onClick={() =>
+              document.getElementById("project-brief")?.scrollIntoView({ behavior: "smooth" })
+            }
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amber-400/15 border border-amber-400/40 text-amber-300 text-xs font-semibold hover:bg-amber-400 hover:text-black transition-colors"
+          >
+            <Send className="w-3.5 h-3.5" /> Start a Project Brief
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              document.getElementById("schedule-meeting")?.scrollIntoView({ behavior: "smooth" })
+            }
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-sky-500/15 border border-sky-400/40 text-sky-300 text-xs font-semibold hover:bg-sky-400 hover:text-black transition-colors"
+          >
+            <Calendar className="w-3.5 h-3.5" /> Schedule Call / Face-to-Face Meet
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              document.getElementById("become-sales-agent")?.scrollIntoView({ behavior: "smooth" })
+            }
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-purple-500/15 border border-purple-400/40 text-purple-300 text-xs font-semibold hover:bg-purple-400 hover:text-black transition-colors"
+          >
+            <UserCheck className="w-3.5 h-3.5" /> Become a Sales Agent (Start 10% Comm.)
+          </button>
+        </div>
+      </div>
+
+      <section id="project-brief" className="py-16 sm:py-24 bg-[#030304]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-8">
           <div className="lg:col-span-5 space-y-4">
             <div className="rounded-[2rem] bg-[#0c0c12] border border-white/10 p-7 space-y-5">
@@ -916,6 +968,10 @@ export default function ContactPage() {
           </div>
         </div>
       </section>
+
+      <ScheduleMeetingSection settings={settings} />
+
+      <BecomeSalesAgentSection settings={settings} />
     </PageTransition>
   );
 }
