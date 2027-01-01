@@ -14,8 +14,6 @@ import {
   Sparkles,
   Briefcase,
   Globe,
-  Calendar,
-  UserCheck,
 } from "lucide-react";
 import SeoHead from "../components/common/SeoHead";
 import PageTransition from "../components/animations/PageTransition";
@@ -454,39 +452,6 @@ export default function ContactPage() {
         subtitle="Send a project brief, schedule a call or face-to-face online meeting for your preferred date & time, or apply to become a 10% commission sales partner."
         ringText="OPEN 24/7 · MEET OR CALL · EARN 10% · "
       />
-
-      {/* Quick Jump Strip */}
-      <div className="bg-[#070709] border-b border-white/[0.08] py-4 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
-          <button
-            type="button"
-            onClick={() =>
-              document.getElementById("project-brief")?.scrollIntoView({ behavior: "smooth" })
-            }
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amber-400/15 border border-amber-400/40 text-amber-300 text-xs font-semibold hover:bg-amber-400 hover:text-black transition-colors"
-          >
-            <Send className="w-3.5 h-3.5" /> Start a Project Brief
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              document.getElementById("schedule-meeting")?.scrollIntoView({ behavior: "smooth" })
-            }
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-sky-500/15 border border-sky-400/40 text-sky-300 text-xs font-semibold hover:bg-sky-400 hover:text-black transition-colors"
-          >
-            <Calendar className="w-3.5 h-3.5" /> Schedule Call / Face-to-Face Meet
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              document.getElementById("become-sales-agent")?.scrollIntoView({ behavior: "smooth" })
-            }
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-purple-500/15 border border-purple-400/40 text-purple-300 text-xs font-semibold hover:bg-purple-400 hover:text-black transition-colors"
-          >
-            <UserCheck className="w-3.5 h-3.5" /> Become a Sales Agent (Start 10% Comm.)
-          </button>
-        </div>
-      </div>
 
       <section id="project-brief" className="py-16 sm:py-24 bg-[#030304]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-8">
