@@ -29,6 +29,11 @@ const inquirySchema = new mongoose.Schema(
     proposedCommissionRate: { type: Number, default: 10 },
     approvedSalesUserId: { type: String, default: "" },
 
+    // Tracking & attribution fields (WhatsApp Catalogue / package links / UTM)
+    sourceChannel: { type: String, default: "", trim: true },
+    sourceUrl: { type: String, default: "", trim: true },
+    catalogueItemCode: { type: String, default: "", trim: true },
+
     status: {
       type: String,
       enum: [
@@ -68,6 +73,9 @@ export default createHybridModel("Inquiry", inquirySchema, () => ({
   upiId: "",
   proposedCommissionRate: 10,
   approvedSalesUserId: "",
+  sourceChannel: "",
+  sourceUrl: "",
+  catalogueItemCode: "",
   status: "New",
   notes: "",
   convertedClientId: "",

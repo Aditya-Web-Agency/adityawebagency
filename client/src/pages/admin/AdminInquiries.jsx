@@ -186,6 +186,16 @@ export default function AdminInquiries() {
                         {inq.packageInterest}
                       </span>
                     )}
+                    {inq.catalogueItemCode && (
+                      <span className="px-2 py-0.5 rounded-md bg-amber-400/15 border border-amber-400/35 font-mono text-[10px] font-bold text-amber-300">
+                        {inq.catalogueItemCode}
+                      </span>
+                    )}
+                    {inq.sourceChannel && (
+                      <span className="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/30 font-mono text-[10px] text-sky-300">
+                        Source: {inq.sourceChannel}
+                      </span>
+                    )}
                     {isSales && inq.status === "Verified" && (
                       <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/35 font-mono text-[10px] font-bold text-emerald-300">
                         VERIFIED · PORTAL ID CREATED

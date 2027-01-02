@@ -5,6 +5,7 @@ import Inquiry from "../models/model.inquiry.js";
 import Package from "../models/model.package.js";
 import SalesLead from "../models/model.salesLead.js";
 import User from "../models/model.user.js";
+import TrackingEvent from "../models/model.trackingEvent.js";
 
 function pad(n) {
   return String(n).padStart(2, "0");
@@ -20,7 +21,7 @@ function getMonthLabel(monthKey) {
 
 export async function getOverviewAnalytics(_req, res, next) {
   try {
-    const [clients, payments, projectsCount, inquiries, packagesCount, salesLeads, salesUsers] =
+    const [clients, payments, projectsCount, inquiries, packagesCount, salesLeads, salesUsers, trackingEvents] =
       await Promise.all([
         Client.find().lean(),
         Payment.find().sort({ date: -1, createdAt: -1 }).lean(),
@@ -29,6 +30,7 @@ export async function getOverviewAnalytics(_req, res, next) {
         Package.countDocuments({ active: true }),
         SalesLead.find().lean(),
         User.find({ role: "sales" }).select("-passwordHash").lean(),
+        TrackingEvent.find().sort({ createdAt: -1 }).lean(),
       ]);
 
     const today = new Date().toISOString().slice(0, 10);
@@ -206,6 +208,75 @@ export async function getOverviewAnalytics(_req, res, next) {
       };
     });
 
+    // Package link & WhatsApp Catalogue tracking summary
+    const cataloguePlans = [
+      { code: "AWA-01", packageName: "Frontend Website", price: 6500 },
+      { code: "AWA-02", packageName: "Frontend + Server System", price: 11500 },
+      { code: "AWA-03", packageName: "Server + Payment Gateway", price: 14500 },
+      { code: "AWA-04", packageName: "Complete Suite + On-Site SEO", price: 16000 },
+    ];
+
+    const statsByCode = new Map(
+      cataloguePlans.map((p) => [
+        p.code,
+        {
+          itemCode: p.code,
+          packageName: p.packageName,
+          price: p.price,
+          visits: 0,
+          waClicks: 0,
+          leads: 0,
+          meetings: 0,
+        },
+      ])
+    );
+
+    const sourceBreakdown = {};
+    for (const ev of trackingEvents) {
+      const src = ev.sourceChannel || "Direct";
+      if (!sourceBreakdown[src]) sourceBreakdown[src] = { source: src, visits: 0, conversions: 0 };
+      if (ev.eventType === "package_link_visit") sourceBreakdown[src].visits += 1;
+      if (ev.eventType === "inquiry_submit" || ev.eventType === "meeting_booked") {
+        sourceBreakdown[src].conversions += 1;
+      }
+
+      const code = ev.itemCode || "";
+      if (!code && !ev.packageName) continue;
+      const key = code || ev.packageName;
+      if (!statsByCode.has(key)) {
+        statsByCode.set(key, {
+          itemCode: code || "CUSTOM",
+          packageName: ev.packageName || key,
+          price: 0,
+          visits: 0,
+          waClicks: 0,
+          leads: 0,
+          meetings: 0,
+        });
+      }
+      const row = statsByCode.get(key);
+      if (ev.eventType === "package_link_visit") row.visits += 1;
+      else if (ev.eventType === "wa_click") row.waClicks += 1;
+      else if (ev.eventType === "inquiry_submit") row.leads += 1;
+      else if (ev.eventType === "meeting_booked") row.meetings += 1;
+    }
+
+    const planRows = Array.from(statsByCode.values()).map((r) => ({
+      ...r,
+      conversionRate: r.visits > 0 ? Math.round(((r.leads + r.meetings + r.waClicks) / r.visits) * 100) : 0,
+    }));
+
+    const packageTracking = {
+      totalVisits: trackingEvents.filter((e) => e.eventType === "package_link_visit").length,
+      totalWaClicks: trackingEvents.filter((e) => e.eventType === "wa_click").length,
+      totalLeadsFromLinks: trackingEvents.filter(
+        (e) => e.eventType === "inquiry_submit" || e.eventType === "meeting_booked"
+      ).length,
+      plans: planRows,
+      sources: Object.values(sourceBreakdown).sort((a, b) => b.visits - a.visits),
+      recentEvents: trackingEvents.slice(0, 12),
+    };
+
     res.json({
       kpis: {
         totalRevenueCollected,
@@ -239,6 +310,7 @@ export async function getOverviewAnalytics(_req, res, next) {
       monthlyTrend,
       statusCounts,
       recentPayments: payments.slice(0, 8),
+      packageTracking,
     });
   } catch (err) {
     next(err);

@@ -15,6 +15,9 @@ import {
   Sparkles,
   Phone,
   Check,
+  Link2,
+  Copy,
+  MousePointerClick,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -33,6 +36,7 @@ export default function AdminOverview() {
   const [loading, setLoading] = useState(true);
   const [collectingId, setCollectingId] = useState("");
   const [acceptingId, setAcceptingId] = useState("");
+  const [copiedCode, setCopiedCode] = useState("");
   const [toast, setToast] = useState("");
 
   const load = useCallback(async () => {
@@ -103,6 +107,25 @@ export default function AdminOverview() {
   const handoffQueue = data?.handoffQueue || [];
   const salesLeaderboard = data?.salesLeaderboard || [];
   const recentPayments = data?.recentPayments || [];
+  const pkgTracking = data?.packageTracking || {
+    totalVisits: 0,
+    totalWaClicks: 0,
+    totalLeadsFromLinks: 0,
+    plans: [],
+    sources: [],
+    recentEvents: [],
+  };
+
+  const copyPlanLink = async (code, pkgName) => {
+    const url = `https://adityawebagency.in/contact?package=${encodeURIComponent(pkgName)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedCode(code);
+      setTimeout(() => setCopiedCode(""), 1800);
+    } catch {
+      // ignore
+    }
+  };
 
   const cards = [
     {
@@ -475,6 +498,130 @@ export default function AdminOverview() {
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+      </div>
+
+      {/* Package URL & Catalogue Link Tracking */}
+      <div className="rounded-2xl bg-[#101015] border border-white/[0.08] p-5 sm:p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-bold text-white flex items-center gap-2">
+              <Link2 className="w-4 h-4 text-sky-400" />
+              Package Link &amp; WhatsApp Catalogue Tracking
+            </h2>
+            <p className="text-xs text-zinc-400 mt-0.5">
+              Live tracking of clicks, WhatsApp taps, briefs &amp; meetings opened via each{" "}
+              <span className="font-mono text-zinc-300">/contact?package=...</span> URL.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
+            <span className="px-3 py-1.5 rounded-xl bg-sky-500/10 border border-sky-400/25 text-sky-300">
+              Visits: <strong>{pkgTracking.totalVisits || 0}</strong>
+            </span>
+            <span className="px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-400/25 text-emerald-300">
+              WA Taps: <strong>{pkgTracking.totalWaClicks || 0}</strong>
+            </span>
+            <span className="px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-400/25 text-amber-300">
+              Submissions: <strong>{pkgTracking.totalLeadsFromLinks || 0}</strong>
+            </span>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm min-w-[640px]">
+            <thead className="text-[11px] font-mono uppercase text-zinc-500 border-b border-white/[0.07]">
+              <tr>
+                <th className="py-2 pr-4">Item / Plan</th>
+                <th className="py-2 pr-4">Link Opens</th>
+                <th className="py-2 pr-4">WA Taps</th>
+                <th className="py-2 pr-4">Leads + Meets</th>
+                <th className="py-2 pr-4">Conversion</th>
+                <th className="py-2 text-right">Catalogue URL</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/[0.05]">
+              {(pkgTracking.plans || []).map((row) => (
+                <tr key={row.itemCode + row.packageName} className="hover:bg-white/[0.02]">
+                  <td className="py-3 pr-4">
+                    <div className="flex items-center gap-2">
+                      <span className="px-2 py-0.5 rounded bg-amber-400/15 border border-amber-400/30 font-mono text-[10px] font-bold text-amber-300">
+                        {row.itemCode}
+                      </span>
+                      <span className="font-semibold text-white">{row.packageName}</span>
+                    </div>
+                  </td>
+                  <td className="py-3 pr-4 font-mono text-sky-300 font-bold">{row.visits}</td>
+                  <td className="py-3 pr-4 font-mono text-emerald-300">{row.waClicks}</td>
+                  <td className="py-3 pr-4 font-mono text-amber-300">
+                    {row.leads + row.meetings}
+                  </td>
+                  <td className="py-3 pr-4 font-mono text-zinc-300">{row.conversionRate}%</td>
+                  <td className="py-3 text-right">
+                    <button
+                      type="button"
+                      onClick={() => copyPlanLink(row.itemCode, row.packageName)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.05] hover:bg-amber-400 hover:text-black border border-white/10 text-xs font-mono text-zinc-300 transition-colors"
+                    >
+                      {copiedCode === row.itemCode ? (
+                        <Check className="w-3.5 h-3.5 text-emerald-400" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
+                      {copiedCode === row.itemCode ? "Copied!" : "Copy URL"}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {(pkgTracking.sources?.length > 0 || pkgTracking.recentEvents?.length > 0) && (
+          <div className="grid md:grid-cols-2 gap-4 pt-2 border-t border-white/[0.07]">
+            <div>
+              <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-500 mb-2">
+                Traffic Sources
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {(pkgTracking.sources || []).map((src) => (
+                  <span
+                    key={src.source}
+                    className="px-3 py-1.5 rounded-xl bg-black/40 border border-white/[0.07] text-xs text-zinc-300"
+                  >
+                    <strong className="text-white">{src.source}</strong> · {src.visits} visits ·{" "}
+                    <span className="text-emerald-300">{src.conversions} conv</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+            <div>
+              <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-500 mb-2">
+                Recent Link Activity
+              </div>
+              <div className="space-y-1.5 max-h-28 overflow-y-auto pr-1">
+                {(pkgTracking.recentEvents || []).slice(0, 5).map((ev) => (
+                  <div
+                    key={ev._id}
+                    className="flex items-center justify-between gap-2 text-[11px] font-mono text-zinc-400"
+                  >
+                    <span className="truncate flex items-center gap-1.5">
+                      <MousePointerClick className="w-3 h-3 text-sky-400 shrink-0" />
+                      <span className="text-white">{ev.itemCode || ev.packageName || ev.eventType}</span>
+                      <span>· {ev.sourceChannel} ({ev.deviceType})</span>
+                    </span>
+                    <span className="shrink-0 text-zinc-500">
+                      {ev.createdAt
+                        ? new Date(ev.createdAt).toLocaleTimeString("en-IN", {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })
+                        : ""}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         )}
       </div>

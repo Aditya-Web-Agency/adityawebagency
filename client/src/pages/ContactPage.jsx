@@ -79,6 +79,56 @@ const PACKAGE_ADDON_MAP = {
 
 const QUICK_CITIES = ["Midnapore", "Kharagpur", "Kolkata", "Howrah", "Pan-India"];
 
+function normalizePkgName(str = "") {
+  return String(str)
+    .toLowerCase()
+    .replace(/\+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function resolveCatalogueItemCode(pkgName = "", explicitCode = "") {
+  if (explicitCode && String(explicitCode).trim()) {
+    return String(explicitCode).trim().toUpperCase();
+  }
+  const clean = normalizePkgName(pkgName);
+  if (clean.includes("complete suite")) return "AWA-04";
+  if (clean.includes("payment gateway")) return "AWA-03";
+  if (clean.includes("server system")) return "AWA-02";
+  if (clean.includes("frontend")) return "AWA-01";
+  return "";
+}
+
+function resolveSourceChannel(params, pkgParam = "") {
+  const utm = (params.get("utm_source") || params.get("ref") || "").toLowerCase();
+  if (utm.includes("catalogue") || utm === "wa_cat") return "WhatsApp Catalogue";
+  if (utm.includes("whatsapp") || utm === "wa") return "WhatsApp";
+  if (utm.includes("insta")) return "Instagram";
+  if (utm.includes("google") || utm.includes("gbp")) return "Google Search / GBP";
+  if (utm) return utm;
+
+  const ref = (typeof document !== "undefined" ? document.referrer || "" : "").toLowerCase();
+  if (ref.includes("wa.me") || ref.includes("whatsapp")) return "WhatsApp";
+  if (ref.includes("instagram.com")) return "Instagram";
+  if (ref.includes("google.")) return "Google Search";
+  if (ref.includes("adityawebagency.in") || ref.includes("localhost")) return "Website Internal";
+  if (pkgParam) return "WhatsApp Catalogue / External Link";
+  return "Website Direct";
+}
+
+function getTrackSessionKey() {
+  try {
+    let sid = sessionStorage.getItem("awa_track_sid");
+    if (!sid) {
+      sid = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+      sessionStorage.setItem("awa_track_sid", sid);
+    }
+    return sid;
+  } catch {
+    return "anon";
+  }
+}
+
 function detectAddonsFromParam(text = "", availableAddons = []) {
   const lower = String(text).toLowerCase();
   const found = [];
@@ -187,39 +237,90 @@ export default function ContactPage() {
   const paramService = params.get("service") || "";
   const paramBudget = params.get("budget") || "";
   const paramSection = params.get("section") || "";
+  const paramItem = params.get("item") || params.get("code") || "";
 
+  const matchedPkgObj = useMemo(() => {
+    if (!paramPackage) return null;
+    const normParam = normalizePkgName(paramPackage);
+    return (
+      packageOptions.find((p) => normalizePkgName(p.name) === normParam) ||
+      packageOptions.find(
+        (p) =>
+          p.name !== "Custom Requirement" &&
+          (normParam.includes(normalizePkgName(p.name)) ||
+            normalizePkgName(p.name).includes(normParam))
+      ) ||
+      null
+    );
+  }, [paramPackage, packageOptions]);
+
+  const initialMatchPkg = matchedPkgObj?.name || (paramPackage ? "Custom Requirement" : "Frontend Website");
+
+  const initialAddons =
+    PACKAGE_ADDON_MAP[initialMatchPkg] !== undefined
+      ? PACKAGE_ADDON_MAP[initialMatchPkg]
+      : detectAddonsFromParam(`${paramPackage} ${paramService}`, addons);
+
+  const sourceChannel = useMemo(
+    () => resolveSourceChannel(params, paramPackage),
+    [params, paramPackage]
+  );
+  const catalogueItemCode = useMemo(
+    () => resolveCatalogueItemCode(initialMatchPkg || paramPackage, paramItem),
+    [initialMatchPkg, paramPackage, paramItem]
+  );
+
+  // Smooth-scroll directly to the relevant section or pre-selected brief when opened via deep link
   useEffect(() => {
     const targetId =
       paramSection === "meeting"
         ? "schedule-meeting"
         : paramSection === "sales-agent"
         ? "become-sales-agent"
+        : paramPackage
+        ? "project-brief"
         : "";
     if (!targetId) return;
     const t = setTimeout(() => {
-      document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth" });
-    }, 250);
+      document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 300);
     return () => clearTimeout(t);
-  }, [paramSection]);
+  }, [paramSection, paramPackage]);
 
-  const initialMatchPkg =
-    packageOptions.find((p) => p.name.toLowerCase() === paramPackage.toLowerCase())?.name ||
-    (paramPackage ? "Custom Requirement" : "Frontend Website");
-
-  const initialAddons =
-    PACKAGE_ADDON_MAP[initialMatchPkg] ||
-    detectAddonsFromParam(`${paramPackage} ${paramService}`, addons);
+  // Track deep-link package visits once per browser session + package
+  useEffect(() => {
+    if (!paramPackage && !paramItem) return;
+    const pkgLabel = matchedPkgObj?.name || paramPackage;
+    const code = resolveCatalogueItemCode(pkgLabel, paramItem);
+    const sessionKey = getTrackSessionKey();
+    const apiBase = import.meta.env.VITE_API_URL || "/api";
+    fetch(`${apiBase}/public/track`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      keepalive: true,
+      body: JSON.stringify({
+        eventType: "package_link_visit",
+        page: "/contact",
+        packageName: pkgLabel,
+        itemCode: code,
+        sourceChannel,
+        fullUrl: window.location.href,
+        referrer: document.referrer || "",
+        sessionKey,
+      }),
+    }).catch(() => {});
+  }, [paramPackage, paramItem, matchedPkgObj?.name, sourceChannel]);
 
   const formatEstimate = (pickedKeys, pkgName) => {
     if (pkgName === "Custom Requirement" && pickedKeys.length === 0) return "";
-    const matchedPkgObj = packageOptions.find((p) => p.name === pkgName);
+    const foundPkg = packageOptions.find((p) => p.name === pkgName);
     if (
-      matchedPkgObj &&
-      matchedPkgObj.price > 0 &&
+      foundPkg &&
+      foundPkg.price > 0 &&
       pickedKeys.length === 0 &&
       pkgName !== "Frontend Website"
     ) {
-      return `${formatINR(matchedPkgObj.price)} once + ${formatINR(matchedPkgObj.maint)}/mo`;
+      return `${formatINR(foundPkg.price)} once + ${formatINR(foundPkg.maint)}/mo`;
     }
     const once =
       baseFrontend +
@@ -260,6 +361,38 @@ export default function ContactPage() {
         ? `Interested in: ${paramPackage}`
         : "",
   });
+
+  // Sync URL ?package= cleanly (including when dynamic packages load asynchronously)
+  useEffect(() => {
+    if (!paramPackage) return;
+    const targetName = matchedPkgObj?.name || initialMatchPkg;
+    const mappedAddons =
+      PACKAGE_ADDON_MAP[targetName] !== undefined
+        ? PACKAGE_ADDON_MAP[targetName]
+        : detectAddonsFromParam(`${paramPackage} ${paramService}`, addons);
+    const bizPreset = BUSINESS_TYPES.find((b) => b.packageMatch === targetName);
+    const targetService =
+      (paramService &&
+        serviceOptions.find((s) => s.title.toLowerCase() === paramService.toLowerCase())?.title) ||
+      bizPreset?.serviceMatch ||
+      serviceOptions[0]?.title ||
+      "Frontend Website Build";
+
+    const nextBudget = paramBudget
+      ? paramBudget
+      : matchedPkgObj?.price
+      ? `${formatINR(matchedPkgObj.price)} once + ${formatINR(matchedPkgObj.maint ?? fixedMaint)}/mo`
+      : formatEstimate(mappedAddons, targetName);
+
+    if (bizPreset) setSelectedBiz(bizPreset.id);
+    setSelectedAddons(mappedAddons);
+    setForm((f) => ({
+      ...f,
+      packageInterest: targetName,
+      serviceInterest: targetService,
+      ...(budgetEdited ? {} : { budget: nextBudget }),
+    }));
+  }, [paramPackage, paramService, paramBudget, matchedPkgObj, initialMatchPkg, addons, serviceOptions, fixedMaint, budgetEdited]);
 
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -376,6 +509,27 @@ export default function ContactPage() {
     `Website Inquiry — ${form.businessName || form.name || form.packageInterest}`
   )}&body=${encodeURIComponent(plainBriefText)}`;
 
+  const trackWhatsAppTap = () => {
+    const pkgName = activePackageObj?.name || form.packageInterest || paramPackage;
+    const code = resolveCatalogueItemCode(pkgName, paramItem);
+    const apiBase = import.meta.env.VITE_API_URL || "/api";
+    fetch(`${apiBase}/public/track`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      keepalive: true,
+      body: JSON.stringify({
+        eventType: "wa_click",
+        page: "/contact",
+        packageName: pkgName,
+        itemCode: code,
+        sourceChannel,
+        fullUrl: window.location.href,
+        referrer: document.referrer || "",
+        sessionKey: getTrackSessionKey(),
+      }),
+    }).catch(() => {});
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
@@ -392,11 +546,16 @@ export default function ContactPage() {
         .filter(Boolean)
         .join("\n");
 
+      const activeCode = resolveCatalogueItemCode(form.packageInterest, paramItem);
+
       await apiRequest("/public/inquiries", {
         method: "POST",
         body: JSON.stringify({
           ...form,
           message: enrichedMessage,
+          sourceChannel,
+          sourceUrl: window.location.href,
+          catalogueItemCode: activeCode,
         }),
       });
       setSubmitted(true);
@@ -481,6 +640,7 @@ export default function ContactPage() {
                 href={`https://wa.me/${waNum}?text=${waMessage}`}
                 target="_blank"
                 rel="noreferrer"
+                onClick={trackWhatsAppTap}
                 className="flex items-center gap-4 p-4 rounded-2xl bg-emerald-500/10 border border-emerald-400/35 hover:bg-emerald-500/15 transition-colors"
               >
                 <div className="w-11 h-11 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center shrink-0">
@@ -534,6 +694,7 @@ export default function ContactPage() {
                     href={`https://wa.me/${waNum}?text=${waMessage}`}
                     target="_blank"
                     rel="noreferrer"
+                    onClick={trackWhatsAppTap}
                     className="px-6 py-3 rounded-full bg-emerald-500 text-black font-bold text-sm"
                   >
                     Also Send on WhatsApp
@@ -565,6 +726,40 @@ export default function ContactPage() {
                     </span>
                   )}
                 </div>
+
+                {paramPackage && activePackageObj && (
+                  <div className="rounded-2xl bg-amber-400/10 border border-amber-400/40 p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {catalogueItemCode && (
+                          <span className="px-2 py-0.5 rounded-md bg-amber-400 text-black font-mono text-[10px] font-bold">
+                            {catalogueItemCode}
+                          </span>
+                        )}
+                        <span className="font-mono text-[10px] uppercase tracking-wider text-amber-300">
+                          Plan Pre-Selected From Link
+                        </span>
+                      </div>
+                      <div className="text-base font-bold text-white mt-1">
+                        {activePackageObj.name}
+                      </div>
+                      <div className="text-xs text-zinc-300 mt-0.5">
+                        {activePackageObj.delivery ? `Delivery: ${activePackageObj.delivery} · ` : ""}
+                        {activePackageObj.idealFor}
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      {activePackageObj.price ? (
+                        <div className="font-display text-xl font-bold text-amber-300">
+                          {formatINR(activePackageObj.price)}
+                        </div>
+                      ) : null}
+                      <div className="font-mono text-[10px] text-emerald-300">
+                        + {formatINR(activePackageObj.maint ?? fixedMaint)}/mo Fixed Care
+                      </div>
+                    </div>
+                  </div>
+                )}
 
                 {error && (
                   <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-sm">
@@ -923,6 +1118,7 @@ export default function ContactPage() {
                     href={`https://wa.me/${waNum}?text=${waMessage}`}
                     target="_blank"
                     rel="noreferrer"
+                    onClick={trackWhatsAppTap}
                     className="inline-flex items-center justify-center gap-2 px-6 py-4 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 font-semibold text-sm hover:bg-emerald-500/25"
                   >
                     Send on WhatsApp
@@ -934,7 +1130,15 @@ export default function ContactPage() {
         </div>
       </section>
 
-      <ScheduleMeetingSection settings={settings} />
+      <ScheduleMeetingSection
+        settings={settings}
+        trackingMeta={{
+          packageName: activePackageObj?.name || paramPackage || "",
+          sourceChannel,
+          sourceUrl: typeof window !== "undefined" ? window.location.href : "",
+          catalogueItemCode,
+        }}
+      />
 
       <BecomeSalesAgentSection settings={settings} />
     </PageTransition>

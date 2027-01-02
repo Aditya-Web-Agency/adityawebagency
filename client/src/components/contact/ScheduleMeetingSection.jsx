@@ -94,7 +94,7 @@ function formatCustomTime24to12(val = "") {
   return `${String(h).padStart(2, "0")}:${mStr} ${ampm} IST`;
 }
 
-export default function ScheduleMeetingSection({ settings = {} }) {
+export default function ScheduleMeetingSection({ settings = {}, trackingMeta = {} }) {
   const todayIST = useMemo(() => getTodayIST(), []);
   const quickDays = useMemo(() => buildNextDays(6), []);
 
@@ -154,7 +154,10 @@ export default function ScheduleMeetingSection({ settings = {} }) {
             : mode.includes("In-Person")
             ? "In-Person Studio Meeting"
             : "Scheduled Phone Call",
-          packageInterest: "Consultation Slot",
+          packageInterest: trackingMeta.packageName || "Consultation Slot",
+          sourceChannel: trackingMeta.sourceChannel || "",
+          sourceUrl: trackingMeta.sourceUrl || "",
+          catalogueItemCode: trackingMeta.catalogueItemCode || "",
           message: form.topic.trim() || `Requested ${mode} on ${meetingDate} at ${finalTime}`,
         }),
       });

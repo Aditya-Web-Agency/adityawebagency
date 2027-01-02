@@ -3,8 +3,23 @@ import Inquiry from "../models/model.inquiry.js";
 import Client from "../models/model.client.js";
 import Settings from "../models/model.settings.js";
 import User from "../models/model.user.js";
+import TrackingEvent from "../models/model.trackingEvent.js";
 
 const VALID_TYPES = ["project", "meeting", "sales_agent"];
+
+const ITEM_CODE_MAP = [
+  { match: "complete suite", code: "AWA-04", name: "Complete Suite + On-Site SEO" },
+  { match: "payment gateway", code: "AWA-03", name: "Server + Payment Gateway" },
+  { match: "server system", code: "AWA-02", name: "Frontend + Server System" },
+  { match: "frontend", code: "AWA-01", name: "Frontend Website" },
+];
+
+export function resolveCatalogueCode(pkgName = "", explicitCode = "") {
+  if (explicitCode && String(explicitCode).trim()) return String(explicitCode).trim().toUpperCase();
+  const clean = String(pkgName || "").toLowerCase().replace(/\+/g, " ").replace(/\s+/g, " ").trim();
+  const found = ITEM_CODE_MAP.find((i) => clean.includes(i.match));
+  return found ? found.code : "";
+}
 
 export async function submitInquiry(req, res, next) {
   try {
@@ -37,8 +52,19 @@ export async function submitInquiry(req, res, next) {
         packageInterest: String(b.packageInterest || "Consultation").trim(),
         budget: String(b.budget || "").trim(),
         message: String(b.message || "").trim(),
+        sourceChannel: String(b.sourceChannel || "").trim(),
+        sourceUrl: String(b.sourceUrl || "").trim(),
+        catalogueItemCode: resolveCatalogueCode(b.packageInterest, b.catalogueItemCode),
         status: "Scheduled",
       });
+      await TrackingEvent.create({
+        eventType: "meeting_booked",
+        page: "/contact",
+        packageName: inquiry.packageInterest,
+        itemCode: inquiry.catalogueItemCode,
+        sourceChannel: inquiry.sourceChannel || "Direct",
+        fullUrl: inquiry.sourceUrl,
+      }).catch(() => {});
       return res.status(201).json({
         message: `Meeting scheduled for ${inquiry.meetingDate} at ${inquiry.meetingTime}! We will confirm via WhatsApp/Email shortly.`,
         inquiryId: String(inquiry._id),
@@ -73,6 +99,7 @@ export async function submitInquiry(req, res, next) {
       });
     }
 
+    const itemCode = resolveCatalogueCode(b.packageInterest, b.catalogueItemCode);
     const inquiry = await Inquiry.create({
       inquiryType: "project",
       name: String(b.name).trim(),
@@ -84,8 +111,19 @@ export async function submitInquiry(req, res, next) {
       packageInterest: b.packageInterest || "Starter Launch (₹6,500)",
       budget: String(b.budget || "").trim(),
       message: String(b.message || "").trim(),
+      sourceChannel: String(b.sourceChannel || "").trim(),
+      sourceUrl: String(b.sourceUrl || "").trim(),
+      catalogueItemCode: itemCode,
       status: "New",
     });
+    await TrackingEvent.create({
+      eventType: "inquiry_submit",
+      page: "/contact",
+      packageName: inquiry.packageInterest,
+      itemCode,
+      sourceChannel: inquiry.sourceChannel || "Direct",
+      fullUrl: inquiry.sourceUrl,
+    }).catch(() => {});
     res.status(201).json({
       message: "Inquiry received! We'll contact you shortly.",
       inquiryId: String(inquiry._id),
