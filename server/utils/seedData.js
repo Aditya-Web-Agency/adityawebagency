@@ -941,6 +941,7 @@ export async function seedInitialData() {
     const needsSocialSync =
       !settings.socials?.instagram ||
       !settings.socials?.facebook ||
+      settings.socials?.facebook === "https://www.facebook.com/profile.php?id=61598142790724" ||
       !settings.socials?.linkedin ||
       settings.socials?.linkedin === "https://www.linkedin.com/in/aditya-bhakat-anshu/" ||
       !settings.socials?.github ||
@@ -960,7 +961,11 @@ export async function seedInitialData() {
             ? settings.socials.github
             : "https://github.com/Aditya-Web-Agency",
         instagram: settings.socials?.instagram || "https://www.instagram.com/adityawebagency/",
-        facebook: settings.socials?.facebook || "https://www.facebook.com/profile.php?id=61598142790724",
+        facebook:
+          settings.socials?.facebook &&
+          settings.socials.facebook !== "https://www.facebook.com/profile.php?id=61598142790724"
+            ? settings.socials.facebook
+            : "https://www.facebook.com/adityawebagency",
       };
     }
     if (Object.keys(patch).length > 0) {

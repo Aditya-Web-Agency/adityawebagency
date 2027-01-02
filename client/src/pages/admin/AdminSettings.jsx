@@ -216,7 +216,7 @@ export default function AdminSettings() {
           <div>
             <label className="text-xs text-blue-300 block mb-1">Facebook Page / Profile URL</label>
             <input
-              placeholder="https://www.facebook.com/profile.php?id=61598142790724"
+              placeholder="https://www.facebook.com/adityawebagency"
               value={form.socials?.facebook || ""}
               onChange={(e) =>
                 setForm({ ...form, socials: { ...(form.socials || {}), facebook: e.target.value } })

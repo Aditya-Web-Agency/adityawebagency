@@ -169,7 +169,7 @@ export default function AboutPage() {
     ],
     sameAs: [
       "https://www.instagram.com/adityawebagency/",
-      "https://www.facebook.com/profile.php?id=61598142790724",
+      "https://www.facebook.com/adityawebagency",
       "https://www.linkedin.com/in/adityawebagency/",
       "https://github.com/Aditya-Web-Agency",
     ],
