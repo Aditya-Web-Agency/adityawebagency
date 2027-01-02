@@ -13,7 +13,6 @@ import {
   Cloud,
   TrendingUp,
   MapPin,
-  ArrowUpRight,
   Phone,
   ShieldCheck,
   Sparkles,
@@ -23,6 +22,7 @@ import SeoHead from "../components/common/SeoHead";
 import PageTransition from "../components/animations/PageTransition";
 import CinemaMasthead from "../components/animations/CinemaMasthead";
 import TiltCard from "../components/animations/TiltCard";
+import SocialIconLinks from "../components/common/SocialIconLinks";
 import { SubtitleHeader } from "../components/animations/SubtitleReveal";
 import { CircleRevealFrame, OrbitalTextRing } from "../components/animations/CircleEffects";
 import CtaBanner from "../components/home/CtaBanner";
@@ -170,8 +170,8 @@ export default function AboutPage() {
     sameAs: [
       "https://www.instagram.com/adityawebagency/",
       "https://www.facebook.com/profile.php?id=61598142790724",
-      "https://www.linkedin.com/in/aditya-bhakat-anshu/",
-      "https://github.com/Bhakat-Aditya",
+      "https://www.linkedin.com/in/adityawebagency/",
+      "https://github.com/Aditya-Web-Agency",
     ],
   };
 
@@ -307,46 +307,7 @@ export default function AboutPage() {
               >
                 <Phone className="w-4 h-4" /> Call Me Directly
               </a>
-              {settings.socials?.instagram && (
-                <a
-                  href={settings.socials.instagram}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 px-5 py-3.5 rounded-full border border-pink-400/35 bg-pink-500/10 hover:bg-pink-500/20 text-pink-200 text-sm font-semibold transition-colors"
-                >
-                  Instagram <ArrowUpRight className="w-4 h-4" />
-                </a>
-              )}
-              {settings.socials?.facebook && (
-                <a
-                  href={settings.socials.facebook}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 px-5 py-3.5 rounded-full border border-blue-400/35 bg-blue-500/10 hover:bg-blue-500/20 text-blue-200 text-sm font-semibold transition-colors"
-                >
-                  Facebook <ArrowUpRight className="w-4 h-4" />
-                </a>
-              )}
-              {settings.socials?.linkedin && (
-                <a
-                  href={settings.socials.linkedin}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 px-5 py-3.5 rounded-full border border-white/15 bg-white/[0.04] hover:border-amber-400 text-white text-sm font-semibold transition-colors"
-                >
-                  LinkedIn <ArrowUpRight className="w-4 h-4" />
-                </a>
-              )}
-              {settings.socials?.github && (
-                <a
-                  href={settings.socials.github}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 px-5 py-3.5 rounded-full border border-white/15 bg-white/[0.04] hover:border-amber-400 text-white text-sm font-semibold transition-colors"
-                >
-                  GitHub <ArrowUpRight className="w-4 h-4" />
-                </a>
-              )}
+              <SocialIconLinks socials={settings.socials} size="lg" />
             </div>
           </div>
         </div>

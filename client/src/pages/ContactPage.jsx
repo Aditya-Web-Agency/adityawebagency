@@ -20,6 +20,7 @@ import PageTransition from "../components/animations/PageTransition";
 import CinemaMasthead from "../components/animations/CinemaMasthead";
 import ScheduleMeetingSection from "../components/contact/ScheduleMeetingSection";
 import BecomeSalesAgentSection from "../components/contact/BecomeSalesAgentSection";
+import SocialIconLinks from "../components/common/SocialIconLinks";
 import { useSiteData } from "../context/SiteDataContext";
 import { apiRequest, formatINR } from "../services/api";
 import { getAddonIcon, computePresetTotals } from "../utils/pricingHelpers";
@@ -675,38 +676,12 @@ export default function ContactPage() {
                 {settings.hours || "Open 24 Hours · Mon–Sun"}
               </div>
 
-              {(settings.socials?.instagram || settings.socials?.facebook || settings.socials?.linkedin) && (
-                <div className="pt-3 border-t border-white/[0.08] flex flex-wrap gap-2">
-                  {settings.socials?.instagram && (
-                    <a
-                      href={settings.socials.instagram}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="px-3.5 py-1.5 rounded-full border border-pink-400/30 bg-pink-500/10 text-xs font-semibold text-pink-300 hover:bg-pink-500/20 transition-colors"
-                    >
-                      Instagram ↗
-                    </a>
-                  )}
-                  {settings.socials?.facebook && (
-                    <a
-                      href={settings.socials.facebook}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="px-3.5 py-1.5 rounded-full border border-blue-400/30 bg-blue-500/10 text-xs font-semibold text-blue-300 hover:bg-blue-500/20 transition-colors"
-                    >
-                      Facebook ↗
-                    </a>
-                  )}
-                  {settings.socials?.linkedin && (
-                    <a
-                      href={settings.socials.linkedin}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="px-3.5 py-1.5 rounded-full border border-white/15 bg-white/[0.03] text-xs font-semibold text-zinc-300 hover:border-amber-400 hover:text-amber-300 transition-colors"
-                    >
-                      LinkedIn ↗
-                    </a>
-                  )}
+              {(settings.socials?.instagram ||
+                settings.socials?.facebook ||
+                settings.socials?.linkedin ||
+                settings.socials?.github) && (
+                <div className="pt-3 border-t border-white/[0.08]">
+                  <SocialIconLinks socials={settings.socials} />
                 </div>
               )}
             </div>

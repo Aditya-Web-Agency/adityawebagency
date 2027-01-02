@@ -101,8 +101,8 @@ const settingsSchema = new mongoose.Schema(
     socials: {
       type: Object,
       default: {
-        linkedin: "https://www.linkedin.com/in/aditya-bhakat-anshu/",
-        github: "https://github.com/Bhakat-Aditya",
+        linkedin: "https://www.linkedin.com/in/adityawebagency/",
+        github: "https://github.com/Aditya-Web-Agency",
         instagram: "https://www.instagram.com/adityawebagency/",
         facebook: "https://www.facebook.com/profile.php?id=61598142790724",
         googleMaps: "",
@@ -194,8 +194,8 @@ export default createHybridModel("Settings", settingsSchema, () => ({
     "Siliguri",
   ],
   socials: {
-    linkedin: "https://www.linkedin.com/in/aditya-bhakat-anshu/",
-    github: "https://github.com/Bhakat-Aditya",
+    linkedin: "https://www.linkedin.com/in/adityawebagency/",
+    github: "https://github.com/Aditya-Web-Agency",
     instagram: "https://www.instagram.com/adityawebagency/",
     facebook: "https://www.facebook.com/profile.php?id=61598142790724",
     googleMaps: "",

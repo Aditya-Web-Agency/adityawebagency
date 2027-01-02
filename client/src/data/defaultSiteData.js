@@ -65,8 +65,8 @@ export const DEFAULT_SETTINGS = {
     "Siliguri",
   ],
   socials: {
-    linkedin: "https://www.linkedin.com/in/aditya-bhakat-anshu/",
-    github: "https://github.com/Bhakat-Aditya",
+    linkedin: "https://www.linkedin.com/in/adityawebagency/",
+    github: "https://github.com/Aditya-Web-Agency",
     instagram: "https://www.instagram.com/adityawebagency/",
     facebook: "https://www.facebook.com/profile.php?id=61598142790724",
   },

@@ -938,12 +938,27 @@ export async function seedInitialData() {
         },
       ];
     }
-    if (!settings.socials?.instagram || !settings.socials?.facebook) {
+    const needsSocialSync =
+      !settings.socials?.instagram ||
+      !settings.socials?.facebook ||
+      !settings.socials?.linkedin ||
+      settings.socials?.linkedin === "https://www.linkedin.com/in/aditya-bhakat-anshu/" ||
+      !settings.socials?.github ||
+      settings.socials?.github === "https://github.com/Bhakat-Aditya";
+
+    if (needsSocialSync) {
       patch.socials = {
-        linkedin: "https://www.linkedin.com/in/aditya-bhakat-anshu/",
-        github: "https://github.com/Bhakat-Aditya",
         googleMaps: "",
         ...(settings.socials || {}),
+        linkedin:
+          settings.socials?.linkedin &&
+          settings.socials.linkedin !== "https://www.linkedin.com/in/aditya-bhakat-anshu/"
+            ? settings.socials.linkedin
+            : "https://www.linkedin.com/in/adityawebagency/",
+        github:
+          settings.socials?.github && settings.socials.github !== "https://github.com/Bhakat-Aditya"
+            ? settings.socials.github
+            : "https://github.com/Aditya-Web-Agency",
         instagram: settings.socials?.instagram || "https://www.instagram.com/adityawebagency/",
         facebook: settings.socials?.facebook || "https://www.facebook.com/profile.php?id=61598142790724",
       };

@@ -227,7 +227,7 @@ export default function AdminSettings() {
           <div>
             <label className="text-xs text-zinc-400 block mb-1">LinkedIn Profile URL</label>
             <input
-              placeholder="https://www.linkedin.com/in/..."
+              placeholder="https://www.linkedin.com/in/adityawebagency/"
               value={form.socials?.linkedin || ""}
               onChange={(e) =>
                 setForm({ ...form, socials: { ...(form.socials || {}), linkedin: e.target.value } })
@@ -238,7 +238,7 @@ export default function AdminSettings() {
           <div>
             <label className="text-xs text-zinc-400 block mb-1">GitHub URL</label>
             <input
-              placeholder="https://github.com/..."
+              placeholder="https://github.com/Aditya-Web-Agency"
               value={form.socials?.github || ""}
               onChange={(e) =>
                 setForm({ ...form, socials: { ...(form.socials || {}), github: e.target.value } })
