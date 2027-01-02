@@ -74,3 +74,15 @@ export function computePresetTotals(preset, settings = {}, addons = []) {
     matchedAddons,
   };
 }
+
+/**
+ * Computes the public estimated price range (-₹500 to +₹2,500) from a deal price.
+ * e.g. 14000 -> "₹13,500 – ₹16,500"
+ */
+export function formatAutoEstimateRange(baseAmount) {
+  const num = Number(baseAmount);
+  if (!Number.isFinite(num) || num <= 0) return "";
+  const min = Math.max(0, Math.round(num - 500));
+  const max = Math.round(num + 2500);
+  return `₹${min.toLocaleString("en-IN")} – ₹${max.toLocaleString("en-IN")}`;
+}

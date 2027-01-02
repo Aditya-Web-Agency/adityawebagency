@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import { Plus, Pencil, Trash2, X, Upload, Star, CheckCircle2, ExternalLink } from "lucide-react";
 import { apiRequest, uploadImageFile } from "../../services/api";
 import { useSiteData } from "../../context/SiteDataContext";
+import { formatAutoEstimateRange } from "../../utils/pricingHelpers";
 
 const EMPTY_PROJECT = {
   title: "",
@@ -26,6 +27,7 @@ export default function AdminProjects() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(EMPTY_PROJECT);
+  const [dealCalcPrice, setDealCalcPrice] = useState("");
   const [uploading, setUploading] = useState(false);
   const [toast, setToast] = useState("");
 
@@ -45,12 +47,18 @@ export default function AdminProjects() {
 
   const openAdd = () => {
     setEditingId(null);
-    setForm({ ...EMPTY_PROJECT, order: projects.length + 1 });
+    setDealCalcPrice("6500");
+    setForm({
+      ...EMPTY_PROJECT,
+      budgetRange: formatAutoEstimateRange(6500),
+      order: projects.length + 1,
+    });
     setModalOpen(true);
   };
 
   const openEdit = (p) => {
     setEditingId(p._id);
+    setDealCalcPrice("");
     setForm({
       ...EMPTY_PROJECT,
       ...p,
@@ -249,12 +257,37 @@ export default function AdminProjects() {
                 onChange={(e) => setForm({ ...form, deliveryTime: e.target.value })}
                 className="px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-white/10 text-sm text-white"
               />
-              <input
-                placeholder="Budget Range (e.g. ₹6,500 – ₹10,000)"
-                value={form.budgetRange}
-                onChange={(e) => setForm({ ...form, budgetRange: e.target.value })}
-                className="px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-white/10 text-sm text-white"
-              />
+              <div className="sm:col-span-2 grid sm:grid-cols-2 gap-3 p-3 rounded-2xl bg-white/[0.03] border border-amber-400/25">
+                <div>
+                  <label className="block font-mono text-[10px] uppercase text-amber-300 mb-1">
+                    Your Deal Price (₹) · Auto -500 / +2,500
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="e.g. 14000"
+                    value={dealCalcPrice}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setDealCalcPrice(val);
+                      const est = formatAutoEstimateRange(val);
+                      if (est) setForm((f) => ({ ...f, budgetRange: est }));
+                    }}
+                    className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 border border-amber-400/40 text-sm font-mono font-bold text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block font-mono text-[10px] uppercase text-emerald-300 mb-1">
+                    Public Estimated Range (Auto-filled)
+                  </label>
+                  <input
+                    placeholder="Auto: ₹13,500 – ₹16,500"
+                    value={form.budgetRange}
+                    onChange={(e) => setForm({ ...form, budgetRange: e.target.value })}
+                    className="w-full px-3.5 py-2 rounded-xl bg-zinc-950 border border-emerald-400/35 text-sm font-mono font-semibold text-emerald-300"
+                  />
+                </div>
+              </div>
             </div>
 
             <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">

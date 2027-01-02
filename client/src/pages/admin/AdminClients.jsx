@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { apiRequest, formatINR } from "../../services/api";
+import { formatAutoEstimateRange } from "../../utils/pricingHelpers";
 import UpiCollectModal from "../../components/admin/UpiCollectModal";
 
 const PROJECT_TYPES = [
@@ -549,6 +550,11 @@ export default function AdminClients() {
                           ? `Due ${formatINR(c.projectPending)}`
                           : "Paid ✓"}
                       </div>
+                      {Number(c.projectAmount) > 0 && (
+                        <div className="text-[9.5px] font-mono text-zinc-400 mt-0.5">
+                          Est: {formatAutoEstimateRange(c.projectAmount)}
+                        </div>
+                      )}
                     </div>
 
                     <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.06]">
@@ -800,6 +806,25 @@ export default function AdminClients() {
                           </button>
                         ))}
                     </div>
+                    {Number(form.projectAmount) > 0 && (
+                      <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-400/25 text-[11px] font-mono text-emerald-300">
+                        <span>Est (-500/+2,500): {formatAutoEstimateRange(form.projectAmount)}</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            copyValue("est-range", formatAutoEstimateRange(form.projectAmount))
+                          }
+                          className="text-zinc-300 hover:text-white shrink-0"
+                          title="Copy estimated price range"
+                        >
+                          {copiedKey === "est-range" ? (
+                            <Check className="w-3.5 h-3.5 text-emerald-400" />
+                          ) : (
+                            <Copy className="w-3.5 h-3.5" />
+                          )}
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   <div className="space-y-2">
