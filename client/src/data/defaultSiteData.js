@@ -67,6 +67,8 @@ export const DEFAULT_SETTINGS = {
   socials: {
     linkedin: "https://www.linkedin.com/in/aditya-bhakat-anshu/",
     github: "https://github.com/Bhakat-Aditya",
+    instagram: "https://www.instagram.com/adityawebagency/",
+    facebook: "https://www.facebook.com/profile.php?id=61598142790724",
   },
 };
 

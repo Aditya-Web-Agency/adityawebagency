@@ -201,6 +201,53 @@ export default function AdminSettings() {
           />
         </div>
 
+        <div className="grid sm:grid-cols-2 gap-4 pt-2 border-t border-white/[0.07]">
+          <div>
+            <label className="text-xs text-pink-300 block mb-1">Instagram Profile URL</label>
+            <input
+              placeholder="https://www.instagram.com/adityawebagency/"
+              value={form.socials?.instagram || ""}
+              onChange={(e) =>
+                setForm({ ...form, socials: { ...(form.socials || {}), instagram: e.target.value } })
+              }
+              className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-white/10 text-sm text-white"
+            />
+          </div>
+          <div>
+            <label className="text-xs text-blue-300 block mb-1">Facebook Page / Profile URL</label>
+            <input
+              placeholder="https://www.facebook.com/profile.php?id=61598142790724"
+              value={form.socials?.facebook || ""}
+              onChange={(e) =>
+                setForm({ ...form, socials: { ...(form.socials || {}), facebook: e.target.value } })
+              }
+              className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-white/10 text-sm text-white"
+            />
+          </div>
+          <div>
+            <label className="text-xs text-zinc-400 block mb-1">LinkedIn Profile URL</label>
+            <input
+              placeholder="https://www.linkedin.com/in/..."
+              value={form.socials?.linkedin || ""}
+              onChange={(e) =>
+                setForm({ ...form, socials: { ...(form.socials || {}), linkedin: e.target.value } })
+              }
+              className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-white/10 text-sm text-white"
+            />
+          </div>
+          <div>
+            <label className="text-xs text-zinc-400 block mb-1">GitHub URL</label>
+            <input
+              placeholder="https://github.com/..."
+              value={form.socials?.github || ""}
+              onChange={(e) =>
+                setForm({ ...form, socials: { ...(form.socials || {}), github: e.target.value } })
+              }
+              className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-white/10 text-sm text-white"
+            />
+          </div>
+        </div>
+
         <button
           type="submit"
           className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-bold text-sm"

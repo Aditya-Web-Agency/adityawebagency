@@ -168,6 +168,8 @@ export default function AboutPage() {
       },
     ],
     sameAs: [
+      "https://www.instagram.com/adityawebagency/",
+      "https://www.facebook.com/profile.php?id=61598142790724",
       "https://www.linkedin.com/in/aditya-bhakat-anshu/",
       "https://github.com/Bhakat-Aditya",
     ],
@@ -305,6 +307,26 @@ export default function AboutPage() {
               >
                 <Phone className="w-4 h-4" /> Call Me Directly
               </a>
+              {settings.socials?.instagram && (
+                <a
+                  href={settings.socials.instagram}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 px-5 py-3.5 rounded-full border border-pink-400/35 bg-pink-500/10 hover:bg-pink-500/20 text-pink-200 text-sm font-semibold transition-colors"
+                >
+                  Instagram <ArrowUpRight className="w-4 h-4" />
+                </a>
+              )}
+              {settings.socials?.facebook && (
+                <a
+                  href={settings.socials.facebook}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 px-5 py-3.5 rounded-full border border-blue-400/35 bg-blue-500/10 hover:bg-blue-500/20 text-blue-200 text-sm font-semibold transition-colors"
+                >
+                  Facebook <ArrowUpRight className="w-4 h-4" />
+                </a>
+              )}
               {settings.socials?.linkedin && (
                 <a
                   href={settings.socials.linkedin}

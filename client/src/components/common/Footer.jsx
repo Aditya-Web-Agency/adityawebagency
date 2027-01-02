@@ -68,6 +68,26 @@ export default function Footer() {
               , Local SEO &amp; Google Business Profile management.
             </p>
             <div className="flex flex-wrap justify-center sm:justify-start gap-2 mt-5">
+              {settings.socials?.instagram && (
+                <a
+                  href={settings.socials.instagram}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-3.5 py-1.5 rounded-full border border-pink-400/30 bg-pink-500/10 text-xs font-medium text-pink-300 hover:bg-pink-500/20 transition-colors"
+                >
+                  Instagram
+                </a>
+              )}
+              {settings.socials?.facebook && (
+                <a
+                  href={settings.socials.facebook}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-3.5 py-1.5 rounded-full border border-blue-400/30 bg-blue-500/10 text-xs font-medium text-blue-300 hover:bg-blue-500/20 transition-colors"
+                >
+                  Facebook
+                </a>
+              )}
               {settings.socials?.linkedin && (
                 <a
                   href={settings.socials.linkedin}

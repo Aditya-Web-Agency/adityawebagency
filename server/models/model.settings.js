@@ -103,7 +103,8 @@ const settingsSchema = new mongoose.Schema(
       default: {
         linkedin: "https://www.linkedin.com/in/aditya-bhakat-anshu/",
         github: "https://github.com/Bhakat-Aditya",
-        instagram: "",
+        instagram: "https://www.instagram.com/adityawebagency/",
+        facebook: "https://www.facebook.com/profile.php?id=61598142790724",
         googleMaps: "",
       },
     },
@@ -195,7 +196,8 @@ export default createHybridModel("Settings", settingsSchema, () => ({
   socials: {
     linkedin: "https://www.linkedin.com/in/aditya-bhakat-anshu/",
     github: "https://github.com/Bhakat-Aditya",
-    instagram: "",
+    instagram: "https://www.instagram.com/adityawebagency/",
+    facebook: "https://www.facebook.com/profile.php?id=61598142790724",
     googleMaps: "",
   },
   stats: [

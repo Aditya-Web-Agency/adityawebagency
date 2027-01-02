@@ -938,6 +938,16 @@ export async function seedInitialData() {
         },
       ];
     }
+    if (!settings.socials?.instagram || !settings.socials?.facebook) {
+      patch.socials = {
+        linkedin: "https://www.linkedin.com/in/aditya-bhakat-anshu/",
+        github: "https://github.com/Bhakat-Aditya",
+        googleMaps: "",
+        ...(settings.socials || {}),
+        instagram: settings.socials?.instagram || "https://www.instagram.com/adityawebagency/",
+        facebook: settings.socials?.facebook || "https://www.facebook.com/profile.php?id=61598142790724",
+      };
+    }
     if (Object.keys(patch).length > 0) {
       await Settings.findOneAndUpdate({ key: "agency_main" }, { $set: patch });
       console.log("[SEED] Backfilled pricing & rental preset fields on existing Settings.");
